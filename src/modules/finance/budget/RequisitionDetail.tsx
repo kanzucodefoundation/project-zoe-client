@@ -39,6 +39,7 @@ import {
   Cancel as RejectIcon,
   Undo as ReturnIcon,
   AccountBalance as DisburseIcon,
+  Assignment as AccountabilityIcon,
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
 import { get, post } from '../../../utils/ajax';
@@ -109,6 +110,7 @@ export default function RequisitionDetail() {
   const [accounts, setAccounts] = useState<FinancialAccount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [existingAccountabilityId, setExistingAccountabilityId] = useState<number | null>(null);
 
   const [actionDialog, setActionDialog] = useState<{ open: boolean; type: ActionType | null }>({
     open: false,
@@ -135,6 +137,15 @@ export default function RequisitionDetail() {
     get(
       `${remoteRoutes.requisitions}/${id}/history`,
       (data: HistoryEntry[]) => setHistory(data),
+      () => {},
+    );
+
+    get(
+      `${remoteRoutes.accountabilities}?requisitionId=${id}`,
+      (data: Array<{ id: number }>) => {
+        if (data?.length) setExistingAccountabilityId(data[0].id);
+        else setExistingAccountabilityId(null);
+      },
       () => {},
     );
   };
@@ -305,6 +316,29 @@ export default function RequisitionDetail() {
             <Button size="small" variant="contained" color="primary" startIcon={<DisburseIcon />} onClick={() => openAction('disburse')}>
               Disburse
             </Button>
+          )}
+          {(r.status === 'DISBURSED' || r.status === 'CLOSED') && (
+            existingAccountabilityId ? (
+              <Button
+                size="small"
+                variant="outlined"
+                color="secondary"
+                startIcon={<AccountabilityIcon />}
+                onClick={() => navigate(`/finance/accountabilities/${existingAccountabilityId}`)}
+              >
+                View Accountability
+              </Button>
+            ) : r.status === 'DISBURSED' ? (
+              <Button
+                size="small"
+                variant="contained"
+                color="secondary"
+                startIcon={<AccountabilityIcon />}
+                onClick={() => navigate(`/finance/accountabilities/new?requisitionId=${r.id}`)}
+              >
+                Create Accountability
+              </Button>
+            ) : null
           )}
         </Stack>
       </Paper>

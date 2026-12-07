@@ -121,6 +121,10 @@ export const localRoutes = {
   requisitionNew: '/finance/requisitions/new',
   requisitionDetail: '/finance/requisitions/:id',
 
+  // Accountabilities
+  accountabilities: '/finance/accountabilities',
+  accountabilityDetail: '/finance/accountabilities/:id',
+
   // Notifications
   notifications: '/admin/notifications',
   notificationMessages: '/notifications',
@@ -223,6 +227,9 @@ export const remoteRoutes = {
 
   // Requisitions
   requisitions: `${apiBaseUrl}/api/budgeting/requisitions`,
+
+  // Accountabilities
+  accountabilities: `${apiBaseUrl}/api/budgeting/accountabilities`,
 
   // Notifications
   notificationSettings: `${apiBaseUrl}/api/notifications/settings`,
