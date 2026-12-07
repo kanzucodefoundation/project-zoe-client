@@ -47,6 +47,13 @@ interface LocationGroup {
   name: string;
 }
 
+interface ApprovedBudget {
+  id: number;
+  groupId: number;
+  fiscalYear: number;
+  currency: string;
+}
+
 interface LineItemForm {
   id?: number;
   accountCode: string;
@@ -55,7 +62,6 @@ interface LineItemForm {
   sortOrder: number;
 }
 
-const CURRENT_YEAR = new Date().getFullYear();
 
 const emptyLine = (idx: number): LineItemForm => ({
   accountCode: '',
@@ -72,8 +78,8 @@ export default function RequisitionForm() {
   const { id } = useParams<{ id: string }>();
   const isEdit = !!id;
 
-  const [groupId, setGroupId] = useState('');
-  const [fiscalYear, setFiscalYear] = useState(String(CURRENT_YEAR));
+  const [budgetId, setBudgetId] = useState('');
+  const [selectedLocationId, setSelectedLocationId] = useState('');
   const [requisitionDate, setRequisitionDate] = useState(
     new Date().toISOString().slice(0, 10),
   );
@@ -84,9 +90,15 @@ export default function RequisitionForm() {
   const [lineItems, setLineItems] = useState<LineItemForm[]>([emptyLine(0)]);
   const [coa, setCoa] = useState<ChartOfAccount[]>([]);
   const [locations, setLocations] = useState<LocationGroup[]>([]);
+  const [approvedBudgets, setApprovedBudgets] = useState<ApprovedBudget[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const budgetsForLocation = approvedBudgets.filter(
+    (b) => String(b.groupId) === selectedLocationId,
+  );
+  const selectedBudget = approvedBudgets.find((b) => String(b.id) === budgetId);
 
   useEffect(() => {
     get(
@@ -105,13 +117,19 @@ export default function RequisitionForm() {
       () => {},
     );
 
+    get(
+      `${remoteRoutes.budgets}?status=APPROVED`,
+      (data: any) => setApprovedBudgets(Array.isArray(data) ? data : []),
+      () => {},
+    );
+
     if (isEdit) {
       setLoading(true);
       get(
         `${remoteRoutes.requisitions}/${id}`,
         (data: any) => {
-          setGroupId(String(data.groupId));
-          setFiscalYear(String(data.fiscalYear));
+          setBudgetId(String(data.budgetId ?? ''));
+          setSelectedLocationId(String(data.groupId ?? ''));
           setRequisitionDate(data.requisitionDate ?? '');
           setPeriodStart(data.periodStart ?? '');
           setPeriodEnd(data.periodEnd ?? '');
@@ -161,14 +179,13 @@ export default function RequisitionForm() {
   };
 
   const handleSave = () => {
-    if (!groupId || !fiscalYear || !currency || !requisitionDate) {
-      setError('Location, fiscal year, date, and currency are required.');
+    if (!budgetId || !currency || !requisitionDate) {
+      setError('Budget, date, and currency are required.');
       return;
     }
 
     const payload = {
-      groupId: parseInt(groupId),
-      fiscalYear: parseInt(fiscalYear),
+      budgetId: parseInt(budgetId),
       requisitionDate,
       periodStart: periodStart || undefined,
       periodEnd: periodEnd || undefined,
@@ -241,25 +258,37 @@ export default function RequisitionForm() {
           <FormControl size="small" sx={{ width: 220 }} disabled={isEdit} required>
             <InputLabel>Location</InputLabel>
             <Select
-              value={groupId}
+              value={selectedLocationId}
               label="Location"
-              onChange={(e) => setGroupId(e.target.value)}
+              onChange={(e) => {
+                setSelectedLocationId(e.target.value);
+                setBudgetId('');
+              }}
             >
               {locations.map((loc) => (
                 <MenuItem key={loc.id} value={String(loc.id)}>{loc.name}</MenuItem>
               ))}
             </Select>
           </FormControl>
-          <TextField
-            label="Fiscal Year"
-            value={fiscalYear}
-            onChange={(e) => setFiscalYear(e.target.value)}
-            type="number"
-            size="small"
-            disabled={isEdit}
-            required
-            sx={{ width: 140 }}
-          />
+          <FormControl size="small" sx={{ width: 240 }} disabled={isEdit || !selectedLocationId} required>
+            <InputLabel>Budget</InputLabel>
+            <Select
+              value={budgetId}
+              label="Budget"
+              onChange={(e) => {
+                setBudgetId(e.target.value);
+                const b = approvedBudgets.find((x) => String(x.id) === e.target.value);
+                if (b) setCurrency(b.currency);
+              }}
+            >
+              {budgetsForLocation.length === 0
+                ? <MenuItem value="" disabled><em>No approved budget for this location</em></MenuItem>
+                : budgetsForLocation.map((b) => (
+                    <MenuItem key={b.id} value={String(b.id)}>FY{b.fiscalYear}</MenuItem>
+                  ))
+              }
+            </Select>
+          </FormControl>
           <TextField
             label="Requisition Date"
             value={requisitionDate}

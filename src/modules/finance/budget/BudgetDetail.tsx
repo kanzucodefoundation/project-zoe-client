@@ -35,14 +35,13 @@ import {
   RateReview as ReviewIcon,
   Cancel as RejectIcon,
   Undo as ReturnIcon,
-  PlayArrow as ActivateIcon,
   Lock as CloseIcon,
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
 import { get, post } from '../../../utils/ajax';
 import { remoteRoutes, localRoutes } from '../../../data/constants';
 
-type BudgetStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'ACTIVE' | 'CLOSED';
+type BudgetStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'CLOSED';
 
 interface AllocationBucket {
   label: string;
@@ -90,8 +89,7 @@ interface Budget {
 const STATUS_COLORS: Record<BudgetStatus, 'default' | 'warning' | 'info' | 'success' | 'error'> = {
   DRAFT: 'default',
   SUBMITTED: 'warning',
-  APPROVED: 'info',
-  ACTIVE: 'success',
+  APPROVED: 'success',
   CLOSED: 'error',
 };
 
@@ -103,7 +101,7 @@ const MONTH_NAMES = [
 const fmt = (n: number, currency: string) =>
   new Intl.NumberFormat('en-UG', { style: 'currency', currency, maximumFractionDigits: 0 }).format(n);
 
-type ActionType = 'submit' | 'review' | 'approve' | 'reject' | 'return' | 'activate' | 'close';
+type ActionType = 'submit' | 'review' | 'approve' | 'reject' | 'return' | 'close';
 
 export default function BudgetDetail() {
   const navigate = useNavigate();
@@ -269,11 +267,6 @@ export default function BudgetDetail() {
             </>
           )}
           {budget.status === 'APPROVED' && (
-            <Button size="small" variant="contained" color="success" startIcon={<ActivateIcon />} onClick={() => openAction('activate')}>
-              Activate
-            </Button>
-          )}
-          {(budget.status === 'APPROVED' || budget.status === 'ACTIVE') && (
             <Button size="small" variant="outlined" color="error" startIcon={<CloseIcon />} onClick={() => openAction('close')}>
               Close
             </Button>
