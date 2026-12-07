@@ -1,0 +1,401 @@
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  Container,
+  FormControl,
+  IconButton,
+  InputAdornment,
+  MenuItem,
+  Paper,
+  Select,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+  Tooltip,
+  Typography,
+} from '@mui/material';
+import {
+  Add as AddIcon,
+  Delete as DeleteIcon,
+  Save as SaveIcon,
+  ArrowBack as BackIcon,
+} from '@mui/icons-material';
+import { toast } from 'react-toastify';
+import { get, post, put } from '../../../utils/ajax';
+import { remoteRoutes, localRoutes } from '../../../data/constants';
+
+interface ChartOfAccount {
+  id: number;
+  code: string;
+  name: string;
+  type: string;
+  isActive: boolean;
+}
+
+interface LineItemForm {
+  id?: number;
+  accountCode: string;
+  description: string;
+  requestedAmount: string;
+  sortOrder: number;
+}
+
+const CURRENT_YEAR = new Date().getFullYear();
+
+const emptyLine = (idx: number): LineItemForm => ({
+  accountCode: '',
+  description: '',
+  requestedAmount: '',
+  sortOrder: idx,
+});
+
+const fmt = (n: number, currency: string) =>
+  new Intl.NumberFormat('en-UG', { style: 'currency', currency, maximumFractionDigits: 0 }).format(n);
+
+export default function RequisitionForm() {
+  const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
+  const isEdit = !!id;
+
+  const [groupId, setGroupId] = useState('');
+  const [fiscalYear, setFiscalYear] = useState(String(CURRENT_YEAR));
+  const [requisitionDate, setRequisitionDate] = useState(
+    new Date().toISOString().slice(0, 10),
+  );
+  const [periodStart, setPeriodStart] = useState('');
+  const [periodEnd, setPeriodEnd] = useState('');
+  const [currency, setCurrency] = useState('UGX');
+  const [surplusFromPrevious, setSurplusFromPrevious] = useState<number>(0);
+  const [lineItems, setLineItems] = useState<LineItemForm[]>([emptyLine(0)]);
+  const [coa, setCoa] = useState<ChartOfAccount[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    get(
+      `${remoteRoutes.chartOfAccounts}?isActive=true`,
+      (data: ChartOfAccount[]) => setCoa(data),
+      () => {},
+    );
+
+    if (isEdit) {
+      setLoading(true);
+      get(
+        `${remoteRoutes.requisitions}/${id}`,
+        (data: any) => {
+          setGroupId(String(data.groupId));
+          setFiscalYear(String(data.fiscalYear));
+          setRequisitionDate(data.requisitionDate ?? '');
+          setPeriodStart(data.periodStart ?? '');
+          setPeriodEnd(data.periodEnd ?? '');
+          setCurrency(data.currency);
+          setSurplusFromPrevious(Number(data.surplusFromPrevious ?? 0));
+          if (data.lineItems?.length) {
+            setLineItems(
+              data.lineItems.map((li: any) => ({
+                id: li.id,
+                accountCode: li.accountCode,
+                description: li.description,
+                requestedAmount: String(li.requestedAmount),
+                sortOrder: li.sortOrder,
+              })),
+            );
+          }
+          setLoading(false);
+        },
+        (err: any) => {
+          setError(err?.message ?? 'Failed to load requisition');
+          setLoading(false);
+        },
+      );
+    }
+  }, [id, isEdit]);
+
+  const totalRequested = lineItems.reduce(
+    (sum, li) => sum + (parseFloat(li.requestedAmount) || 0),
+    0,
+  );
+  const amountDue = totalRequested - surplusFromPrevious;
+
+  const updateLine = (idx: number, field: keyof LineItemForm, value: string) => {
+    setLineItems((prev) => {
+      const updated = [...prev];
+      updated[idx] = { ...updated[idx], [field]: value };
+      return updated;
+    });
+  };
+
+  const addLine = () => {
+    setLineItems((prev) => [...prev, emptyLine(prev.length)]);
+  };
+
+  const removeLine = (idx: number) => {
+    setLineItems((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const handleSave = () => {
+    if (!groupId || !fiscalYear || !currency || !requisitionDate) {
+      setError('Location, fiscal year, date, and currency are required.');
+      return;
+    }
+
+    const payload = {
+      groupId: parseInt(groupId),
+      fiscalYear: parseInt(fiscalYear),
+      requisitionDate,
+      periodStart: periodStart || undefined,
+      periodEnd: periodEnd || undefined,
+      currency,
+      lineItems: lineItems
+        .filter((li) => li.accountCode && li.description && li.requestedAmount)
+        .map((li, idx) => ({
+          ...(li.id ? { id: li.id } : {}),
+          accountCode: li.accountCode,
+          description: li.description,
+          requestedAmount: parseFloat(li.requestedAmount),
+          sortOrder: li.sortOrder ?? idx,
+        })),
+    };
+
+    setSaving(true);
+    setError(null);
+
+    const onSuccess = (data: any) => {
+      toast.success(isEdit ? 'Requisition updated.' : 'Requisition created.');
+      setSaving(false);
+      navigate(`/finance/requisitions/${data.id}`);
+    };
+    const onError = (err: any) => {
+      setError(err?.message ?? 'Save failed');
+      setSaving(false);
+    };
+
+    if (isEdit) {
+      put(
+        `${remoteRoutes.requisitions}/${id}`,
+        {
+          periodStart: payload.periodStart,
+          periodEnd: payload.periodEnd,
+          currency: payload.currency,
+          lineItems: payload.lineItems,
+        },
+        onSuccess,
+        onError,
+      );
+    } else {
+      post(remoteRoutes.requisitions, payload, onSuccess, onError);
+    }
+  };
+
+  if (loading) {
+    return (
+      <Box display="flex" justifyContent="center" py={8}>
+        <CircularProgress />
+      </Box>
+    );
+  }
+
+  return (
+    <Container maxWidth="lg" sx={{ py: 3 }}>
+      <Stack direction="row" alignItems="center" spacing={1} mb={3}>
+        <IconButton onClick={() => navigate(localRoutes.requisitions)}>
+          <BackIcon />
+        </IconButton>
+        <Typography variant="h5" fontWeight={600}>
+          {isEdit ? 'Edit Requisition' : 'New Requisition'}
+        </Typography>
+      </Stack>
+
+      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+
+      <Paper sx={{ p: 3, mb: 3 }} elevation={1}>
+        <Typography variant="subtitle1" fontWeight={600} mb={2}>Requisition Details</Typography>
+        <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap>
+          <TextField
+            label="Location ID (Group)"
+            value={groupId}
+            onChange={(e) => setGroupId(e.target.value)}
+            type="number"
+            size="small"
+            disabled={isEdit}
+            required
+            sx={{ width: 180 }}
+          />
+          <TextField
+            label="Fiscal Year"
+            value={fiscalYear}
+            onChange={(e) => setFiscalYear(e.target.value)}
+            type="number"
+            size="small"
+            disabled={isEdit}
+            required
+            sx={{ width: 140 }}
+          />
+          <TextField
+            label="Requisition Date"
+            value={requisitionDate}
+            onChange={(e) => setRequisitionDate(e.target.value)}
+            type="date"
+            size="small"
+            required
+            InputLabelProps={{ shrink: true }}
+            sx={{ width: 180 }}
+          />
+          <TextField
+            label="Period Start"
+            value={periodStart}
+            onChange={(e) => setPeriodStart(e.target.value)}
+            type="date"
+            size="small"
+            InputLabelProps={{ shrink: true }}
+            sx={{ width: 180 }}
+          />
+          <TextField
+            label="Period End"
+            value={periodEnd}
+            onChange={(e) => setPeriodEnd(e.target.value)}
+            type="date"
+            size="small"
+            InputLabelProps={{ shrink: true }}
+            sx={{ width: 180 }}
+          />
+          <TextField
+            label="Currency"
+            value={currency}
+            onChange={(e) => setCurrency(e.target.value.toUpperCase())}
+            size="small"
+            required
+            sx={{ width: 120 }}
+          />
+        </Stack>
+
+        {/* Summary row */}
+        <Stack direction="row" spacing={3} mt={3}>
+          <Box>
+            <Typography variant="caption" color="text.secondary">Surplus from Previous</Typography>
+            <Typography variant="body1" fontWeight={600} color="text.secondary">
+              {fmt(surplusFromPrevious, currency)}
+            </Typography>
+            <Typography variant="caption" color="text.disabled">(auto-populated from accountability)</Typography>
+          </Box>
+          <Box>
+            <Typography variant="caption" color="text.secondary">Total Requested</Typography>
+            <Typography variant="body1" fontWeight={600}>{fmt(totalRequested, currency)}</Typography>
+          </Box>
+          <Box>
+            <Typography variant="caption" color="text.secondary">Amount Due</Typography>
+            <Typography variant="body1" fontWeight={700} color={amountDue > 0 ? 'primary.main' : 'text.secondary'}>
+              {fmt(amountDue, currency)}
+            </Typography>
+          </Box>
+        </Stack>
+      </Paper>
+
+      <Paper sx={{ p: 3 }} elevation={1}>
+        <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
+          <Typography variant="subtitle1" fontWeight={600}>Line Items</Typography>
+          <Button size="small" startIcon={<AddIcon />} onClick={addLine}>
+            Add Line
+          </Button>
+        </Stack>
+
+        <TableContainer>
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell sx={{ minWidth: 200 }}>Account Code</TableCell>
+                <TableCell sx={{ minWidth: 240 }}>Description</TableCell>
+                <TableCell sx={{ minWidth: 160 }} align="right">Requested Amount</TableCell>
+                <TableCell />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {lineItems.map((li, idx) => (
+                <TableRow key={idx}>
+                  <TableCell>
+                    <FormControl size="small" fullWidth>
+                      <Select
+                        value={li.accountCode}
+                        onChange={(e) => updateLine(idx, 'accountCode', e.target.value)}
+                        displayEmpty
+                      >
+                        <MenuItem value=""><em>Select…</em></MenuItem>
+                        {coa.map((a) => (
+                          <MenuItem key={a.code} value={a.code}>
+                            {a.code} — {a.name}
+                          </MenuItem>
+                        ))}
+                      </Select>
+                    </FormControl>
+                  </TableCell>
+                  <TableCell>
+                    <TextField
+                      size="small"
+                      fullWidth
+                      value={li.description}
+                      onChange={(e) => updateLine(idx, 'description', e.target.value)}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <TextField
+                      size="small"
+                      type="number"
+                      required
+                      value={li.requestedAmount}
+                      onChange={(e) => updateLine(idx, 'requestedAmount', e.target.value)}
+                      inputProps={{ min: 0 }}
+                      InputProps={{
+                        startAdornment: (
+                          <InputAdornment position="start">
+                            <Typography variant="caption" color="text.secondary">{currency}</Typography>
+                          </InputAdornment>
+                        ),
+                      }}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <Tooltip title="Remove line">
+                      <IconButton size="small" onClick={() => removeLine(idx)} color="error">
+                        <DeleteIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {lineItems.length > 0 && (
+                <TableRow>
+                  <TableCell colSpan={2} align="right" sx={{ fontWeight: 600 }}>Total</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 700 }}>
+                    {fmt(totalRequested, currency)}
+                  </TableCell>
+                  <TableCell />
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
+
+        <Box mt={3} display="flex" justifyContent="flex-end">
+          <Button
+            variant="contained"
+            startIcon={saving ? <CircularProgress size={16} color="inherit" /> : <SaveIcon />}
+            onClick={handleSave}
+            disabled={saving}
+          >
+            {isEdit ? 'Save Changes' : 'Create Requisition'}
+          </Button>
+        </Box>
+      </Paper>
+    </Container>
+  );
+}
