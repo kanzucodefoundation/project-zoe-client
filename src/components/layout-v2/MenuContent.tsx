@@ -20,6 +20,9 @@ import CompareArrowsRoundedIcon from '@mui/icons-material/CompareArrowsRounded';
 import AccountTreeRoundedIcon from '@mui/icons-material/AccountTreeRounded';
 import RuleRoundedIcon from '@mui/icons-material/RuleRounded';
 import BarChartRoundedIcon from '@mui/icons-material/BarChartRounded';
+import AccountTreeIcon from '@mui/icons-material/AccountTree';
+import RequestQuoteIcon from '@mui/icons-material/RequestQuote';
+import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
 import ChecklistRoundedIcon from '@mui/icons-material/ChecklistRounded';
 import AssignmentIndRoundedIcon from '@mui/icons-material/AssignmentIndRounded';
 import AssignmentTurnedInRoundedIcon from '@mui/icons-material/AssignmentTurnedInRounded';
@@ -207,7 +210,23 @@ const navItems: NavItem[] = [
         icon: <BarChartRoundedIcon />,
         path: localRoutes.financialReports,
       },
+      {
+        name: 'Budgets',
+        icon: <RequestQuoteIcon />,
+        path: localRoutes.budgets,
+      },
+      {
+        name: 'Chart of Accounts',
+        icon: <AccountTreeIcon />,
+        path: localRoutes.chartOfAccounts,
+      },
     ],
+  },
+  {
+    name: 'Approval Chains',
+    icon: <ManageAccountsIcon />,
+    path: localRoutes.makerCheckerConfig,
+    requiredRoles: [appPermissions.roleUserView, appPermissions.roleUserEdit],
   },
 ];
 
