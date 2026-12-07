@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   Alert,
@@ -125,6 +125,7 @@ export default function AccountabilityDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const createCalledRef = useRef(false);
 
   // Inline editing state
   const [pendingExpended, setPendingExpended] = useState<
@@ -189,7 +190,8 @@ export default function AccountabilityDetail() {
     if (id) {
       loadAll(id);
     } else if (requisitionIdParam) {
-      // Auto-create accountability for this requisition
+      if (createCalledRef.current) return;
+      createCalledRef.current = true;
       setCreating(true);
       post(
         remoteRoutes.accountabilities,

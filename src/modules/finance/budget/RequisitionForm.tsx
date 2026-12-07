@@ -94,6 +94,25 @@ export default function RequisitionForm() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [disbursedBlock, setDisbursedBlock] = useState<{ number: string; id: number } | null>(null);
+
+  useEffect(() => {
+    if (!selectedLocationId || isEdit) {
+      setDisbursedBlock(null);
+      return;
+    }
+    get(
+      `${remoteRoutes.requisitions}?groupId=${selectedLocationId}&status=DISBURSED`,
+      (data: any[]) => {
+        if (data.length > 0) {
+          setDisbursedBlock({ number: data[0].requisitionNumber, id: data[0].id });
+        } else {
+          setDisbursedBlock(null);
+        }
+      },
+      () => {},
+    );
+  }, [selectedLocationId, isEdit]);
 
   const budgetsForLocation = approvedBudgets.filter(
     (b) => String(b.groupId) === selectedLocationId,
@@ -250,6 +269,20 @@ export default function RequisitionForm() {
         </Typography>
       </Stack>
 
+      {disbursedBlock && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          Requisition <strong>{disbursedBlock.number}</strong> has been disbursed but not yet accounted for.
+          Submit an accountability report for it before creating a new requisition.{' '}
+          <Button
+            size="small"
+            variant="text"
+            sx={{ p: 0, minWidth: 'auto', verticalAlign: 'baseline' }}
+            onClick={() => navigate(`/finance/requisitions/${disbursedBlock.id}`)}
+          >
+            View requisition →
+          </Button>
+        </Alert>
+      )}
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
       <Paper sx={{ p: 3, mb: 3 }} elevation={1}>
@@ -438,7 +471,7 @@ export default function RequisitionForm() {
             variant="contained"
             startIcon={saving ? <CircularProgress size={16} color="inherit" /> : <SaveIcon />}
             onClick={handleSave}
-            disabled={saving}
+            disabled={saving || !!disbursedBlock}
           >
             {isEdit ? 'Save Changes' : 'Create Requisition'}
           </Button>

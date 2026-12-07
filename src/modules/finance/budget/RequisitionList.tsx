@@ -89,6 +89,9 @@ export default function RequisitionList() {
     load();
   }, [groupId, fiscalYear, status]);
 
+  const disbursedReqs = requisitions.filter((r) => r.status === 'DISBURSED');
+  const showDisbursedWarning = !!groupId && disbursedReqs.length > 0;
+
   return (
     <Container maxWidth="lg" sx={{ py: 3 }}>
       <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
@@ -97,10 +100,21 @@ export default function RequisitionList() {
           variant="contained"
           startIcon={<AddIcon />}
           onClick={() => navigate(localRoutes.requisitionNew)}
+          disabled={showDisbursedWarning}
         >
           New Requisition
         </Button>
       </Stack>
+
+      {showDisbursedWarning && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          {disbursedReqs.length === 1
+            ? <>Requisition <strong>{disbursedReqs[0].requisitionNumber}</strong> has been disbursed but not yet accounted for.</>
+            : <>{disbursedReqs.length} requisitions are disbursed but not yet accounted for.</>
+          }{' '}
+          Submit accountability reports before creating a new requisition.
+        </Alert>
+      )}
 
       <Stack direction="row" spacing={2} mb={3} flexWrap="wrap">
         <TextField
