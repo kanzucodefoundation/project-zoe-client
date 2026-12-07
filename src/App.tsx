@@ -48,6 +48,7 @@ import Reconciliation from './modules/finance/Reconciliation';
 import Distributions from './modules/finance/Distributions';
 import CategoryRules from './modules/finance/CategoryRules';
 import FinancialReports from './modules/finance/FinancialReports';
+import ChartOfAccounts from './modules/finance/ChartOfAccounts';
 import TaskQueue from './modules/tasks/TaskQueue';
 import MyTasks from './modules/tasks/MyTasks';
 import AssignTasks from './modules/tasks/AssignTasks';
@@ -263,6 +264,13 @@ function App() {
             <Route
               path={localRoutes.financialReports}
               element={renderProtectedElement(<FinancialReports />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
+            <Route
+              path={localRoutes.chartOfAccounts}
+              element={renderProtectedElement(<ChartOfAccounts />, [
                 appPermissions.roleFinanceView,
                 appPermissions.roleFinanceEdit,
               ])}

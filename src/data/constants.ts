@@ -108,6 +108,7 @@ export const localRoutes = {
   financialDistributions: '/admin/financial-management/distributions',
   financialCategoryRules: '/admin/financial-management/category-rules',
   financialReports: '/admin/financial-management/reports',
+  chartOfAccounts: '/admin/financial-management/chart-of-accounts',
 
   // Notifications
   notifications: '/admin/notifications',
@@ -203,6 +204,7 @@ export const remoteRoutes = {
   financialCategoryRules: `${apiBaseUrl}/api/finance/category-rules`,
   financialGivingCategories: `${apiBaseUrl}/api/finance/giving-categories`,
   financialAccountingBatch: `${apiBaseUrl}/api/finance/accounting`,
+  chartOfAccounts: `${apiBaseUrl}/api/finance/chart-of-accounts`,
 
   // Notifications
   notificationSettings: `${apiBaseUrl}/api/notifications/settings`,
