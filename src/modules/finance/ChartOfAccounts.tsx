@@ -87,9 +87,12 @@ const ChartOfAccounts = () => {
       (data: ChartOfAccount[]) => {
         setAccounts(data);
         setError(null);
+        setLoading(false);
       },
-      (err) => setError(err?.message ?? 'Failed to load accounts'),
-      () => setLoading(false),
+      (err) => {
+        setError(err?.message ?? 'Failed to load accounts');
+        setLoading(false);
+      },
     );
   };
 

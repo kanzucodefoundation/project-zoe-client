@@ -43,6 +43,11 @@ interface ChartOfAccount {
   isActive: boolean;
 }
 
+interface LocationGroup {
+  id: number;
+  name: string;
+}
+
 interface LineItemForm {
   id?: number;
   accountCode: string;
@@ -86,6 +91,7 @@ export default function BudgetForm() {
   const [currency, setCurrency] = useState('UGX');
   const [lineItems, setLineItems] = useState<LineItemForm[]>([emptyLine(0)]);
   const [coa, setCoa] = useState<ChartOfAccount[]>([]);
+  const [locations, setLocations] = useState<LocationGroup[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -94,6 +100,16 @@ export default function BudgetForm() {
     get(
       `${remoteRoutes.chartOfAccounts}?isActive=true`,
       (data: ChartOfAccount[]) => setCoa(data),
+      () => {},
+    );
+
+    get(
+      `${remoteRoutes.groups}?purpose=location`,
+      (data: any) => {
+        const flatten = (nodes: any[]): LocationGroup[] =>
+          nodes.flatMap((n) => [{ id: n.id, name: n.name }, ...flatten(n.children ?? [])]);
+        setLocations(flatten(Array.isArray(data) ? data : []));
+      },
       () => {},
     );
 
@@ -234,16 +250,18 @@ export default function BudgetForm() {
       <Paper sx={{ p: 3, mb: 3 }} elevation={1}>
         <Typography variant="subtitle1" fontWeight={600} mb={2}>Budget Details</Typography>
         <Stack direction="row" spacing={2} flexWrap="wrap">
-          <TextField
-            label="Location ID (Group)"
-            value={groupId}
-            onChange={(e) => setGroupId(e.target.value)}
-            type="number"
-            size="small"
-            disabled={isEdit}
-            required
-            sx={{ width: 180 }}
-          />
+          <FormControl size="small" sx={{ width: 220 }} disabled={isEdit} required>
+            <InputLabel>Location</InputLabel>
+            <Select
+              value={groupId}
+              label="Location"
+              onChange={(e) => setGroupId(e.target.value)}
+            >
+              {locations.map((loc) => (
+                <MenuItem key={loc.id} value={String(loc.id)}>{loc.name}</MenuItem>
+              ))}
+            </Select>
+          </FormControl>
           <TextField
             label="Fiscal Year"
             value={fiscalYear}
