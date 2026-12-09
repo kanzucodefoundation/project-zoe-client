@@ -48,6 +48,7 @@ import Reconciliation from './modules/finance/Reconciliation';
 import Distributions from './modules/finance/Distributions';
 import CategoryRules from './modules/finance/CategoryRules';
 import FinancialReports from './modules/finance/FinancialReports';
+import ChartOfAccounts from './modules/finance/ChartOfAccounts';
 import TaskQueue from './modules/tasks/TaskQueue';
 import MyTasks from './modules/tasks/MyTasks';
 import AssignTasks from './modules/tasks/AssignTasks';
@@ -57,6 +58,7 @@ import CheckInScreen from './modules/attendance/CheckInScreen';
 import ServiceSchedules from './modules/attendance/schedules/ServiceSchedules';
 import AttendanceHistory from './modules/attendance/history/AttendanceHistory';
 import NotificationsPage from './modules/notifications/Notifications.tsx';
+import QuickBooksSettings from './modules/integrations/QuickBooksSettings';
 
 const Splash = () => (
   <div
@@ -191,6 +193,12 @@ function App() {
               ])}
             />
             <Route
+              path="/reports/:reportId/submissions/:submissionId/edit"
+              element={renderProtectedElement(<ReportSubmissionForm />, [
+                appPermissions.roleReportView,
+              ])}
+            />
+            <Route
               path={localRoutes.groups}
               element={renderProtectedElement(<Groups />, [
                 appPermissions.roleGroupView,
@@ -261,6 +269,13 @@ function App() {
               ])}
             />
             <Route
+              path={localRoutes.chartOfAccounts}
+              element={renderProtectedElement(<ChartOfAccounts />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
+            <Route
               path={localRoutes.tasks}
               element={renderProtectedElement(
                 <TaskQueue />,
@@ -315,9 +330,19 @@ function App() {
                 attendanceViewCapabilities,
               )}
             />
-            <Route 
-              path={localRoutes.notificationMessages} 
-              element={<NotificationsPage />} />
+            <Route
+              path={localRoutes.notificationMessages}
+              element={<NotificationsPage />}
+            />
+            {/* Its own permission, so a finance user can connect QuickBooks
+                without being made an admin. This only hides UI. */}
+            <Route
+              path={localRoutes.integrations}
+              element={renderProtectedElement(<QuickBooksSettings />, [
+                appPermissions.roleIntegrationsView,
+                appPermissions.roleIntegrationsEdit,
+              ])}
+            />
             <Route path="/" element={<Dashboard />} />
             {/* We'll add more routes here as we migrate modules */}
             <Route path="*" element={<Dashboard />} />

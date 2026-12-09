@@ -28,6 +28,7 @@ import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import TrendingUpRoundedIcon from '@mui/icons-material/TrendingUpRounded';
 import SmsRoundedIcon from '@mui/icons-material/SmsRounded';
+import IntegrationInstructionsRoundedIcon from '@mui/icons-material/IntegrationInstructionsRounded';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../../data/store';
@@ -156,6 +157,15 @@ const navItems: NavItem[] = [
       },
       // { name: 'Group Categories', icon: <GroupRoundedIcon />, path: localRoutes.groupsCategories },
       // { name: 'Settings', icon: <SettingsRoundedIcon />, path: localRoutes.settings },
+    ],
+  },
+  {
+    name: 'Integrations',
+    icon: <IntegrationInstructionsRoundedIcon />,
+    path: localRoutes.integrations,
+    requiredRoles: [
+      appPermissions.roleIntegrationsView,
+      appPermissions.roleIntegrationsEdit,
     ],
   },
   {
