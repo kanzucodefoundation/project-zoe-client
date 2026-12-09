@@ -87,9 +87,12 @@ const ChartOfAccounts = () => {
       (data: ChartOfAccount[]) => {
         setAccounts(data);
         setError(null);
+        setLoading(false);
       },
-      (err) => setError(err?.message ?? 'Failed to load accounts'),
-      () => setLoading(false),
+      (err) => {
+        setError(err?.message ?? 'Failed to load accounts');
+        () => setLoading(false);
+      },
     );
   };
 
@@ -141,8 +144,9 @@ const ChartOfAccounts = () => {
         setDialogOpen(false);
         load();
       },
-      (err) => toast.error(err?.message ?? 'Save failed'),
-      () => setSaving(false),
+      (err) => {toast.error(err?.message ?? 'Save failed');
+      () => setSaving(false);
+      }
     );
   };
 
