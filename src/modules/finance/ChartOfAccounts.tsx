@@ -34,7 +34,7 @@ import {
   ToggleOn as ToggleOnIcon,
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
-import { get, patch, post } from '../../utils/ajax';
+import { get, patch, post,put } from '../../utils/ajax';
 import { remoteRoutes } from '../../data/constants';
 
 type CoaType = 'ASSET' | 'INCOME' | 'EXPENSE' | 'LIABILITY';
