@@ -34,7 +34,7 @@ import {
   ToggleOn as ToggleOnIcon,
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
-import { get, patch, post, put } from '../../utils/ajax';
+import { get, patch, post } from '../../utils/ajax';
 import { remoteRoutes } from '../../data/constants';
 
 type CoaType = 'ASSET' | 'INCOME' | 'EXPENSE' | 'LIABILITY';
@@ -87,11 +87,11 @@ const ChartOfAccounts = () => {
       (data: ChartOfAccount[]) => {
         setAccounts(data);
         setError(null);
-        setLoading(false)
+        setLoading(false);
       },
       (err) => {
         setError(err?.message ?? 'Failed to load accounts'),
-        setLoading(false)
+        setLoading(false);
       }
     );
   };

@@ -117,7 +117,7 @@ export default function RequisitionForm() {
   const budgetsForLocation = approvedBudgets.filter(
     (b) => String(b.groupId) === selectedLocationId,
   );
-  const selectedBudget = approvedBudgets.find((b) => String(b.id) === budgetId);
+  // const selectedBudget = approvedBudgets.find((b) => String(b.id) === budgetId);
 
   useEffect(() => {
     get(
