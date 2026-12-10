@@ -200,10 +200,17 @@ export default function AccountabilityDetail() {
           setCreating(false);
           navigate(`/finance/accountabilities/${data.id}`, { replace: true });
         },
-        (err: any) => {
+        (err: any, res: any) => {
           setCreating(false);
+          let readableErr
+          if (res) {
+            readableErr = res?.statusText + ', ' + res?.data.message;
+          } else {
+            readableErr = err?.message;
+          }
+          console.error(err?.message);
           setError(
-            err?.message ??
+            readableErr ??
               'Failed to create accountability. The requisition may not be DISBURSED, or an accountability already exists.',
           );
           setLoading(false);

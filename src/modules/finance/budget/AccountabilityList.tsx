@@ -73,8 +73,15 @@ export default function AccountabilityList() {
         setItems(data);
         setLoading(false);
       },
-      (err: any) => {
-        setError(err?.message ?? 'Failed to load accountabilities');
+      (err: any, res: any) => {
+        let readableErr
+        if (res) {
+          readableErr = res?.statusText + ', ' + res?.data.message;
+        } else {
+          readableErr = err?.message;
+        }
+        console.error(err);
+        setError(readableErr ?? 'Failed to load accountabilities');
         setLoading(false);
       },
     );

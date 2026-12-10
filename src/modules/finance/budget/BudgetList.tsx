@@ -69,8 +69,15 @@ export default function BudgetList() {
         setBudgets(data);
         setLoading(false);
       },
-      (err: any) => {
-        setError(err?.message ?? 'Failed to load budgets');
+      (err: any, res: any) => {
+        let readableErr
+        if (res) {
+          readableErr = res?.statusText + ', ' + res?.data.message;
+        } else {
+          readableErr = err?.message;
+        }
+        console.error(err?.message);
+        setError(readableErr ?? err?.message ?? 'Failed to load budgets');
         setLoading(false);
       },
     );

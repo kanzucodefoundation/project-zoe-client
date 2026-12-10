@@ -165,8 +165,15 @@ export default function BudgetDetail() {
         closeAction();
         loadAll();
       },
-      (err: any) => {
-        toast.error(err?.message ?? 'Action failed');
+      (err: any, res:any) => {
+        let readableErr
+        if(res){
+          readableErr = res?.statusText + ', '+ res?.data.message ;
+        }else{
+          readableErr = err?.message;
+        }
+        console.error(err); 
+        toast.error(readableErr ?? 'Action failed');
         setActing(false);
       },
     );

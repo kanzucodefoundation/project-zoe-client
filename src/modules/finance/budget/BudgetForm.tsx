@@ -214,8 +214,15 @@ export default function BudgetForm() {
       setSaving(false);
       navigate(`/finance/budgets/${data.id}`);
     };
-    const onError = (err: any) => {
-      setError(err?.message ?? 'Save failed');
+    const onError = (err: any, res: any) => {
+      let readableErr
+      if (res) {
+        readableErr = res?.statusText + ', ' + res?.data.message;
+      } else {
+        readableErr = err?.message;
+      }
+      console.error(err?.message);
+      setError(readableErr ?? 'Save failed');
       setSaving(false);
     };
 
