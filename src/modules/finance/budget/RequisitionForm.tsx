@@ -4,6 +4,8 @@ import {
   Alert,
   Box,
   Button,
+  Card,
+  CardContent,
   CircularProgress,
   Container,
   FormControl,
@@ -23,6 +25,7 @@ import {
   TextField,
   Tooltip,
   Typography,
+  useMediaQuery,
 } from '@mui/material';
 import {
   Add as AddIcon,
@@ -95,6 +98,7 @@ export default function RequisitionForm() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [disbursedBlock, setDisbursedBlock] = useState<{ number: string; id: number } | null>(null);
+  const isMobile = useMediaQuery('(max-width:600px)');
 
   useEffect(() => {
     if (!selectedLocationId || isEdit) {
@@ -295,7 +299,7 @@ export default function RequisitionForm() {
       <Paper sx={{ p: 3, mb: 3 }} elevation={1}>
         <Typography variant="subtitle1" fontWeight={600} mb={2}>Requisition Details</Typography>
         <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap>
-          <FormControl size="small" sx={{ width: 220 }} disabled={isEdit} required>
+          <FormControl size="small" sx={{ width: { xs: '100%', sm: 220 } }} disabled={isEdit} required>
             <InputLabel>Location</InputLabel>
             <Select
               value={selectedLocationId}
@@ -310,7 +314,7 @@ export default function RequisitionForm() {
               ))}
             </Select>
           </FormControl>
-          <FormControl size="small" sx={{ width: 240 }} disabled={isEdit || !selectedLocationId} required>
+          <FormControl size="small" sx={{ width: { xs: '100%', sm: 240 } }} disabled={isEdit || !selectedLocationId} required>
             <InputLabel>Budget</InputLabel>
             <Select
               value={budgetId}
@@ -337,7 +341,7 @@ export default function RequisitionForm() {
             size="small"
             required
             InputLabelProps={{ shrink: true }}
-            sx={{ width: 180 }}
+            sx={{ width: { xs: '100%', sm: 180 } }}
           />
           <TextField
             label="Period Start"
@@ -346,7 +350,7 @@ export default function RequisitionForm() {
             type="date"
             size="small"
             InputLabelProps={{ shrink: true }}
-            sx={{ width: 180 }}
+            sx={{ width: { xs: '100%', sm: 180 } }}
           />
           <TextField
             label="Period End"
@@ -355,7 +359,7 @@ export default function RequisitionForm() {
             type="date"
             size="small"
             InputLabelProps={{ shrink: true }}
-            sx={{ width: 180 }}
+            sx={{ width: { xs: '100%', sm: 180 } }}
           />
           <TextField
             label="Currency"
@@ -363,12 +367,12 @@ export default function RequisitionForm() {
             onChange={(e) => setCurrency(e.target.value.toUpperCase())}
             size="small"
             required
-            sx={{ width: 120 }}
+            sx={{ width: { xs: '100%', sm: 120 } }}
           />
         </Stack>
 
         {/* Summary row */}
-        <Stack direction="row" spacing={3} mt={3}>
+        <Stack direction="row" spacing={3} mt={3} flexWrap="wrap" useFlexGap>
           <Box>
             <Typography variant="caption" color="text.secondary">Surplus from Previous</Typography>
             <Typography variant="body1" fontWeight={600} color="text.secondary">
@@ -397,48 +401,39 @@ export default function RequisitionForm() {
           </Button>
         </Stack>
 
-        <TableContainer>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell sx={{ minWidth: 200 }}>Account Code</TableCell>
-                <TableCell sx={{ minWidth: 240 }}>Description</TableCell>
-                <TableCell sx={{ minWidth: 160 }} align="right">Requested Amount</TableCell>
-                <TableCell />
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {lineItems.map((li, idx) => (
-                <TableRow key={idx}>
-                  <TableCell>
+        {isMobile ? (
+          <>
+            {lineItems.map((li, idx) => (
+              <Card key={idx} variant="outlined" sx={{ mb: 2 }}>
+                <CardContent>
+                  <Stack spacing={1.5}>
                     <FormControl size="small" fullWidth>
+                      <InputLabel>Account Code</InputLabel>
                       <Select
                         value={li.accountCode}
+                        label="Account Code"
                         onChange={(e) => updateLine(idx, 'accountCode', e.target.value)}
                         displayEmpty
                       >
                         <MenuItem value=""><em>Select…</em></MenuItem>
                         {coa.map((a) => (
-                          <MenuItem key={a.code} value={a.code}>
-                            {a.code} — {a.name}
-                          </MenuItem>
+                          <MenuItem key={a.code} value={a.code}>{a.code} — {a.name}</MenuItem>
                         ))}
                       </Select>
                     </FormControl>
-                  </TableCell>
-                  <TableCell>
                     <TextField
+                      label="Description"
                       size="small"
                       fullWidth
                       value={li.description}
                       onChange={(e) => updateLine(idx, 'description', e.target.value)}
                     />
-                  </TableCell>
-                  <TableCell>
                     <TextField
+                      label="Requested Amount"
                       size="small"
                       type="number"
                       required
+                      fullWidth
                       value={li.requestedAmount}
                       onChange={(e) => updateLine(idx, 'requestedAmount', e.target.value)}
                       inputProps={{ min: 0 }}
@@ -450,28 +445,101 @@ export default function RequisitionForm() {
                         ),
                       }}
                     />
-                  </TableCell>
-                  <TableCell>
+                  </Stack>
+                  <Box display="flex" justifyContent="flex-end" mt={1}>
                     <Tooltip title="Remove line">
                       <IconButton size="small" onClick={() => removeLine(idx)} color="error">
                         <DeleteIcon fontSize="small" />
                       </IconButton>
                     </Tooltip>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {lineItems.length > 0 && (
+                  </Box>
+                </CardContent>
+              </Card>
+            ))}
+            {lineItems.length > 0 && (
+              <Box display="flex" justifyContent="space-between" alignItems="center" px={1} mb={2}>
+                <Typography variant="subtitle2" color="text.secondary">Total</Typography>
+                <Typography variant="subtitle2" fontWeight={700}>{fmt(totalRequested, currency)}</Typography>
+              </Box>
+            )}
+          </>
+        ) : (
+          <TableContainer>
+            <Table size="small">
+              <TableHead>
                 <TableRow>
-                  <TableCell colSpan={2} align="right" sx={{ fontWeight: 600 }}>Total</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700 }}>
-                    {fmt(totalRequested, currency)}
-                  </TableCell>
+                  <TableCell sx={{ minWidth: 200 }}>Account Code</TableCell>
+                  <TableCell sx={{ minWidth: 240 }}>Description</TableCell>
+                  <TableCell sx={{ minWidth: 160 }} align="right">Requested Amount</TableCell>
                   <TableCell />
                 </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
+              </TableHead>
+              <TableBody>
+                {lineItems.map((li, idx) => (
+                  <TableRow key={idx}>
+                    <TableCell>
+                      <FormControl size="small" fullWidth>
+                        <Select
+                          value={li.accountCode}
+                          onChange={(e) => updateLine(idx, 'accountCode', e.target.value)}
+                          displayEmpty
+                        >
+                          <MenuItem value=""><em>Select…</em></MenuItem>
+                          {coa.map((a) => (
+                            <MenuItem key={a.code} value={a.code}>
+                              {a.code} — {a.name}
+                            </MenuItem>
+                          ))}
+                        </Select>
+                      </FormControl>
+                    </TableCell>
+                    <TableCell>
+                      <TextField
+                        size="small"
+                        fullWidth
+                        value={li.description}
+                        onChange={(e) => updateLine(idx, 'description', e.target.value)}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <TextField
+                        size="small"
+                        type="number"
+                        required
+                        value={li.requestedAmount}
+                        onChange={(e) => updateLine(idx, 'requestedAmount', e.target.value)}
+                        inputProps={{ min: 0 }}
+                        InputProps={{
+                          startAdornment: (
+                            <InputAdornment position="start">
+                              <Typography variant="caption" color="text.secondary">{currency}</Typography>
+                            </InputAdornment>
+                          ),
+                        }}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Tooltip title="Remove line">
+                        <IconButton size="small" onClick={() => removeLine(idx)} color="error">
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {lineItems.length > 0 && (
+                  <TableRow>
+                    <TableCell colSpan={2} align="right" sx={{ fontWeight: 600 }}>Total</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 700 }}>
+                      {fmt(totalRequested, currency)}
+                    </TableCell>
+                    <TableCell />
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        )}
 
         <Box mt={3} display="flex" justifyContent="flex-end">
           <Button

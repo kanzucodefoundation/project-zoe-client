@@ -4,6 +4,8 @@ import {
   Alert,
   Box,
   Button,
+  Card,
+  CardContent,
   CircularProgress,
   Container,
   FormControl,
@@ -22,6 +24,7 @@ import {
   TextField,
   Tooltip,
   Typography,
+  useMediaQuery,
 } from '@mui/material';
 import {
   Add as AddIcon,
@@ -95,6 +98,7 @@ export default function BudgetForm() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isMobile = useMediaQuery('(max-width:600px)');
 
   useEffect(() => {
     get(
@@ -256,8 +260,8 @@ export default function BudgetForm() {
 
       <Paper sx={{ p: 3, mb: 3 }} elevation={1}>
         <Typography variant="subtitle1" fontWeight={600} mb={2}>Budget Details</Typography>
-        <Stack direction="row" spacing={2} flexWrap="wrap">
-          <FormControl size="small" sx={{ width: 220 }} disabled={isEdit} required>
+        <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap>
+          <FormControl size="small" sx={{ width: { xs: '100%', sm: 220 } }} disabled={isEdit} required>
             <InputLabel>Location</InputLabel>
             <Select
               value={groupId}
@@ -277,9 +281,9 @@ export default function BudgetForm() {
             size="small"
             disabled={isEdit}
             required
-            sx={{ width: 140 }}
+            sx={{ width: { xs: '100%', sm: 140 } }}
           />
-          <FormControl size="small" sx={{ width: 180 }} disabled={isEdit}>
+          <FormControl size="small" sx={{ width: { xs: '100%', sm: 180 } }} disabled={isEdit}>
             <InputLabel>Start Month</InputLabel>
             <Select
               value={fiscalYearStartMonth}
@@ -297,7 +301,7 @@ export default function BudgetForm() {
             onChange={(e) => setCurrency(e.target.value.toUpperCase())}
             size="small"
             required
-            sx={{ width: 120 }}
+            sx={{ width: { xs: '100%', sm: 120 } }}
           />
         </Stack>
       </Paper>
@@ -310,52 +314,38 @@ export default function BudgetForm() {
           </Button>
         </Stack>
 
-        <TableContainer>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell sx={{ minWidth: 180 }}>Account Code</TableCell>
-                <TableCell sx={{ minWidth: 200 }}>Description</TableCell>
-                <TableCell sx={{ minWidth: 130 }}>Unit Type</TableCell>
-                <TableCell sx={{ minWidth: 90 }}>Qty</TableCell>
-                <TableCell sx={{ minWidth: 110 }}>Unit Cost</TableCell>
-                <TableCell sx={{ minWidth: 120 }}>Budgeted Amt</TableCell>
-                <TableCell sx={{ minWidth: 130 }}>Month (One-off)</TableCell>
-                <TableCell sx={{ minWidth: 180 }}>Assumptions</TableCell>
-                <TableCell />
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {lineItems.map((li, idx) => (
-                <TableRow key={idx}>
-                  <TableCell>
+        {isMobile ? (
+          <>
+            {lineItems.map((li, idx) => (
+              <Card key={idx} variant="outlined" sx={{ mb: 2 }}>
+                <CardContent>
+                  <Stack spacing={1.5}>
                     <FormControl size="small" fullWidth>
+                      <InputLabel>Account Code</InputLabel>
                       <Select
                         value={li.accountCode}
+                        label="Account Code"
                         onChange={(e) => updateLine(idx, 'accountCode', e.target.value)}
                         displayEmpty
                       >
                         <MenuItem value=""><em>Select…</em></MenuItem>
                         {coa.map((a) => (
-                          <MenuItem key={a.code} value={a.code}>
-                            {a.code} — {a.name}
-                          </MenuItem>
+                          <MenuItem key={a.code} value={a.code}>{a.code} — {a.name}</MenuItem>
                         ))}
                       </Select>
                     </FormControl>
-                  </TableCell>
-                  <TableCell>
                     <TextField
+                      label="Description"
                       size="small"
                       fullWidth
                       value={li.description}
                       onChange={(e) => updateLine(idx, 'description', e.target.value)}
                     />
-                  </TableCell>
-                  <TableCell>
                     <FormControl size="small" fullWidth>
+                      <InputLabel>Unit Type</InputLabel>
                       <Select
                         value={li.unitType}
+                        label="Unit Type"
                         onChange={(e) => updateLine(idx, 'unitType', e.target.value)}
                       >
                         {(['WEEKLY', 'MONTHLY', 'QUARTERLY', 'ANNUAL', 'ONE_OFF'] as UnitType[]).map((t) => (
@@ -363,40 +353,42 @@ export default function BudgetForm() {
                         ))}
                       </Select>
                     </FormControl>
-                  </TableCell>
-                  <TableCell>
+                    <Stack direction="row" spacing={1}>
+                      <TextField
+                        label="Qty"
+                        size="small"
+                        type="number"
+                        value={li.quantity}
+                        onChange={(e) => updateLine(idx, 'quantity', e.target.value)}
+                        inputProps={{ min: 0 }}
+                        sx={{ flex: 1 }}
+                      />
+                      <TextField
+                        label="Unit Cost"
+                        size="small"
+                        type="number"
+                        value={li.unitCost}
+                        onChange={(e) => updateLine(idx, 'unitCost', e.target.value)}
+                        inputProps={{ min: 0 }}
+                        sx={{ flex: 1 }}
+                      />
+                    </Stack>
                     <TextField
-                      size="small"
-                      type="number"
-                      value={li.quantity}
-                      onChange={(e) => updateLine(idx, 'quantity', e.target.value)}
-                      inputProps={{ min: 0 }}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <TextField
-                      size="small"
-                      type="number"
-                      value={li.unitCost}
-                      onChange={(e) => updateLine(idx, 'unitCost', e.target.value)}
-                      inputProps={{ min: 0 }}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <TextField
+                      label="Budgeted Amount"
                       size="small"
                       type="number"
                       required
+                      fullWidth
                       value={li.budgetedAmount}
                       onChange={(e) => updateLine(idx, 'budgetedAmount', e.target.value)}
                       inputProps={{ min: 0 }}
                     />
-                  </TableCell>
-                  <TableCell>
-                    {li.unitType === 'ONE_OFF' ? (
+                    {li.unitType === 'ONE_OFF' && (
                       <FormControl size="small" fullWidth>
+                        <InputLabel>Month (One-off)</InputLabel>
                         <Select
                           value={li.expectedMonth}
+                          label="Month (One-off)"
                           onChange={(e) => updateLine(idx, 'expectedMonth', e.target.value)}
                           displayEmpty
                         >
@@ -406,31 +398,150 @@ export default function BudgetForm() {
                           ))}
                         </Select>
                       </FormControl>
-                    ) : (
-                      <Typography variant="body2" color="text.disabled">—</Typography>
                     )}
-                  </TableCell>
-                  <TableCell>
                     <TextField
+                      label="Assumptions"
                       size="small"
                       fullWidth
                       value={li.assumptions}
                       onChange={(e) => updateLine(idx, 'assumptions', e.target.value)}
                       placeholder="Basis for estimate"
                     />
-                  </TableCell>
-                  <TableCell>
+                  </Stack>
+                  <Box display="flex" justifyContent="flex-end" mt={1}>
                     <Tooltip title="Remove line">
                       <IconButton size="small" onClick={() => removeLine(idx)} color="error">
                         <DeleteIcon fontSize="small" />
                       </IconButton>
                     </Tooltip>
-                  </TableCell>
+                  </Box>
+                </CardContent>
+              </Card>
+            ))}
+          </>
+        ) : (
+          <TableContainer>
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell sx={{ minWidth: 180 }}>Account Code</TableCell>
+                  <TableCell sx={{ minWidth: 200 }}>Description</TableCell>
+                  <TableCell sx={{ minWidth: 130 }}>Unit Type</TableCell>
+                  <TableCell sx={{ minWidth: 90 }}>Qty</TableCell>
+                  <TableCell sx={{ minWidth: 110 }}>Unit Cost</TableCell>
+                  <TableCell sx={{ minWidth: 120 }}>Budgeted Amt</TableCell>
+                  <TableCell sx={{ minWidth: 130 }}>Month (One-off)</TableCell>
+                  <TableCell sx={{ minWidth: 180 }}>Assumptions</TableCell>
+                  <TableCell />
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+              </TableHead>
+              <TableBody>
+                {lineItems.map((li, idx) => (
+                  <TableRow key={idx}>
+                    <TableCell>
+                      <FormControl size="small" fullWidth>
+                        <Select
+                          value={li.accountCode}
+                          onChange={(e) => updateLine(idx, 'accountCode', e.target.value)}
+                          displayEmpty
+                        >
+                          <MenuItem value=""><em>Select…</em></MenuItem>
+                          {coa.map((a) => (
+                            <MenuItem key={a.code} value={a.code}>
+                              {a.code} — {a.name}
+                            </MenuItem>
+                          ))}
+                        </Select>
+                      </FormControl>
+                    </TableCell>
+                    <TableCell>
+                      <TextField
+                        size="small"
+                        fullWidth
+                        value={li.description}
+                        onChange={(e) => updateLine(idx, 'description', e.target.value)}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <FormControl size="small" fullWidth>
+                        <Select
+                          value={li.unitType}
+                          onChange={(e) => updateLine(idx, 'unitType', e.target.value)}
+                        >
+                          {(['WEEKLY', 'MONTHLY', 'QUARTERLY', 'ANNUAL', 'ONE_OFF'] as UnitType[]).map((t) => (
+                            <MenuItem key={t} value={t}>{t}</MenuItem>
+                          ))}
+                        </Select>
+                      </FormControl>
+                    </TableCell>
+                    <TableCell>
+                      <TextField
+                        size="small"
+                        type="number"
+                        value={li.quantity}
+                        onChange={(e) => updateLine(idx, 'quantity', e.target.value)}
+                        inputProps={{ min: 0 }}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <TextField
+                        size="small"
+                        type="number"
+                        value={li.unitCost}
+                        onChange={(e) => updateLine(idx, 'unitCost', e.target.value)}
+                        inputProps={{ min: 0 }}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <TextField
+                        size="small"
+                        type="number"
+                        required
+                        value={li.budgetedAmount}
+                        onChange={(e) => updateLine(idx, 'budgetedAmount', e.target.value)}
+                        inputProps={{ min: 0 }}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      {li.unitType === 'ONE_OFF' ? (
+                        <FormControl size="small" fullWidth>
+                          <Select
+                            value={li.expectedMonth}
+                            onChange={(e) => updateLine(idx, 'expectedMonth', e.target.value)}
+                            displayEmpty
+                          >
+                            <MenuItem value=""><em>Select…</em></MenuItem>
+                            {MONTH_NAMES.slice(1).map((m, i) => (
+                              <MenuItem key={i + 1} value={String(i + 1)}>{m}</MenuItem>
+                            ))}
+                          </Select>
+                        </FormControl>
+                      ) : (
+                        <Typography variant="body2" color="text.disabled">—</Typography>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <TextField
+                        size="small"
+                        fullWidth
+                        value={li.assumptions}
+                        onChange={(e) => updateLine(idx, 'assumptions', e.target.value)}
+                        placeholder="Basis for estimate"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Tooltip title="Remove line">
+                        <IconButton size="small" onClick={() => removeLine(idx)} color="error">
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        )}
 
         <Box mt={3} display="flex" justifyContent="flex-end">
           <Button

@@ -199,7 +199,7 @@ export default function BudgetDetail() {
 
   return (
     <Container maxWidth="lg" sx={{ py: 3 }}>
-      <Stack direction="row" alignItems="center" spacing={1} mb={3}>
+      <Stack direction="row" alignItems="center" spacing={1} mb={3} flexWrap="wrap" useFlexGap>
         <IconButton onClick={() => navigate(localRoutes.budgets)}>
           <BackIcon />
         </IconButton>
@@ -357,28 +357,30 @@ export default function BudgetDetail() {
       {history.length > 0 && (
         <Paper sx={{ p: 2 }} elevation={1}>
           <Typography variant="subtitle1" fontWeight={600} mb={2}>Approval History</Typography>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>Action</TableCell>
-                <TableCell>Level</TableCell>
-                <TableCell>By</TableCell>
-                <TableCell>Notes</TableCell>
-                <TableCell>Date</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {history.map((h) => (
-                <TableRow key={h.id}>
-                  <TableCell>{h.action}</TableCell>
-                  <TableCell>{h.level}</TableCell>
-                  <TableCell>{h.performedByName}</TableCell>
-                  <TableCell>{h.notes ?? '—'}</TableCell>
-                  <TableCell>{new Date(h.createdAt).toLocaleString()}</TableCell>
+          <TableContainer>
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell>Action</TableCell>
+                  <TableCell>Level</TableCell>
+                  <TableCell>By</TableCell>
+                  <TableCell>Notes</TableCell>
+                  <TableCell>Date</TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHead>
+              <TableBody>
+                {history.map((h) => (
+                  <TableRow key={h.id}>
+                    <TableCell>{h.action}</TableCell>
+                    <TableCell>{h.level}</TableCell>
+                    <TableCell>{h.performedByName}</TableCell>
+                    <TableCell>{h.notes ?? '—'}</TableCell>
+                    <TableCell>{new Date(h.createdAt).toLocaleString()}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
         </Paper>
       )}
 

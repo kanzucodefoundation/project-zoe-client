@@ -104,16 +104,16 @@ export default function AccountabilityList() {
         </Typography>
       </Stack>
 
-      <Stack direction="row" spacing={2} mb={3} flexWrap="wrap">
+      <Stack direction="row" spacing={2} mb={3} flexWrap="wrap" useFlexGap>
         <TextField
           label="Location ID"
           size="small"
           value={groupId}
           onChange={(e) => setGroupId(e.target.value)}
           type="number"
-          sx={{ width: 160 }}
+          sx={{ width: { xs: '100%', sm: 160 } }}
         />
-        <FormControl size="small" sx={{ width: 160 }}>
+        <FormControl size="small" sx={{ width: { xs: '100%', sm: 160 } }}>
           <InputLabel>Status</InputLabel>
           <Select
             value={status}
