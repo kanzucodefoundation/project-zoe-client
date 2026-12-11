@@ -116,6 +116,15 @@ export const localRoutes = {
   budgetDetail: '/finance/budgets/:id',
   makerCheckerConfig: '/admin/maker-checker-config',
 
+  // Requisitions
+  requisitions: '/finance/requisitions',
+  requisitionNew: '/finance/requisitions/new',
+  requisitionDetail: '/finance/requisitions/:id',
+
+  // Accountabilities
+  accountabilities: '/finance/accountabilities',
+  accountabilityDetail: '/finance/accountabilities/:id',
+
   // Notifications
   notifications: '/admin/notifications',
   notificationMessages: '/notifications',
@@ -215,6 +224,12 @@ export const remoteRoutes = {
   // Budgeting
   budgets: `${apiBaseUrl}/api/budgeting/budgets`,
   makerCheckerConfig: `${apiBaseUrl}/api/maker-checker/config`,
+
+  // Requisitions
+  requisitions: `${apiBaseUrl}/api/budgeting/requisitions`,
+
+  // Accountabilities
+  accountabilities: `${apiBaseUrl}/api/budgeting/accountabilities`,
 
   // Notifications
   notificationSettings: `${apiBaseUrl}/api/notifications/settings`,

@@ -34,7 +34,7 @@ import {
   ToggleOn as ToggleOnIcon,
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
-import { get, post, put } from '../../utils/ajax';
+import { get, patch, post,put } from '../../utils/ajax';
 import { remoteRoutes } from '../../data/constants';
 
 type CoaType = 'ASSET' | 'INCOME' | 'EXPENSE' | 'LIABILITY';
@@ -87,9 +87,12 @@ const ChartOfAccounts = () => {
       (data: ChartOfAccount[]) => {
         setAccounts(data);
         setError(null);
+        setLoading(false);
       },
-      (err) => setError(err?.message ?? 'Failed to load accounts'),
-      () => setLoading(false),
+      (err) => {
+        setError(err?.message ?? 'Failed to load accounts'),
+        setLoading(false);
+      }
     );
   };
 
@@ -140,14 +143,17 @@ const ChartOfAccounts = () => {
         toast.success(isEdit ? 'Account updated' : 'Account created');
         setDialogOpen(false);
         load();
+        setSaving(false);
       },
-      (err) => toast.error(err?.message ?? 'Save failed'),
-      () => setSaving(false),
+      (err) => {
+        toast.error(err?.message ?? 'Save failed'),
+          setSaving(false);
+      }
     );
   };
 
   const toggleActive = (account: ChartOfAccount) => {
-    put(
+    patch(
       `${remoteRoutes.chartOfAccounts}/${account.id}/toggle-active`,
       {},
       () => {

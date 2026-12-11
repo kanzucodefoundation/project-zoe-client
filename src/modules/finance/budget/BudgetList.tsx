@@ -69,8 +69,15 @@ export default function BudgetList() {
         setBudgets(data);
         setLoading(false);
       },
-      (err: any) => {
-        setError(err?.message ?? 'Failed to load budgets');
+      (err: any, res: any) => {
+        let readableErr
+        if (res) {
+          readableErr = res?.statusText + ', ' + res?.data.message;
+        } else {
+          readableErr = err?.message;
+        }
+        console.error(err?.message);
+        setError(readableErr ?? err?.message ?? 'Failed to load budgets');
         setLoading(false);
       },
     );
@@ -93,14 +100,14 @@ export default function BudgetList() {
         </Button>
       </Stack>
 
-      <Stack direction="row" spacing={2} mb={3} flexWrap="wrap">
+      <Stack direction="row" spacing={2} mb={3} flexWrap="wrap" useFlexGap>
         <TextField
           label="Location ID"
           size="small"
           value={groupId}
           onChange={(e) => setGroupId(e.target.value)}
           type="number"
-          sx={{ width: 160 }}
+          sx={{ width: { xs: '100%', sm: 160 } }}
         />
         <TextField
           label="Fiscal Year"
@@ -108,9 +115,9 @@ export default function BudgetList() {
           value={fiscalYear}
           onChange={(e) => setFiscalYear(e.target.value)}
           type="number"
-          sx={{ width: 140 }}
+          sx={{ width: { xs: '100%', sm: 140 } }}
         />
-        <FormControl size="small" sx={{ width: 160 }}>
+        <FormControl size="small" sx={{ width: { xs: '100%', sm: 160 } }}>
           <InputLabel>Status</InputLabel>
           <Select value={status} label="Status" onChange={(e) => setStatus(e.target.value)}>
             <MenuItem value="">All</MenuItem>

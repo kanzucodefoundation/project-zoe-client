@@ -53,6 +53,11 @@ import BudgetList from './modules/finance/budget/BudgetList';
 import BudgetForm from './modules/finance/budget/BudgetForm';
 import BudgetDetail from './modules/finance/budget/BudgetDetail';
 import MakerCheckerConfigForm from './modules/finance/budget/MakerCheckerConfigForm';
+import RequisitionList from './modules/finance/budget/RequisitionList';
+import RequisitionForm from './modules/finance/budget/RequisitionForm';
+import RequisitionDetail from './modules/finance/budget/RequisitionDetail';
+import AccountabilityList from './modules/finance/budget/AccountabilityList';
+import AccountabilityDetail from './modules/finance/budget/AccountabilityDetail';
 import TaskQueue from './modules/tasks/TaskQueue';
 import MyTasks from './modules/tasks/MyTasks';
 import AssignTasks from './modules/tasks/AssignTasks';
@@ -381,6 +386,57 @@ function App() {
               element={renderProtectedElement(<MakerCheckerConfigForm />, [
                 appPermissions.roleUserView,
                 appPermissions.roleUserEdit,
+              ])}
+            />
+            {/* Requisitions */}
+            <Route
+              path={localRoutes.requisitions}
+              element={renderProtectedElement(<RequisitionList />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
+            <Route
+              path={localRoutes.requisitionNew}
+              element={renderProtectedElement(<RequisitionForm />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
+            <Route
+              path="/finance/requisitions/:id/edit"
+              element={renderProtectedElement(<RequisitionForm />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
+            <Route
+              path={localRoutes.requisitionDetail}
+              element={renderProtectedElement(<RequisitionDetail />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
+            {/* Accountabilities */}
+            <Route
+              path={localRoutes.accountabilities}
+              element={renderProtectedElement(<AccountabilityList />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
+            <Route
+              path="/finance/accountabilities/new"
+              element={renderProtectedElement(<AccountabilityDetail />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
+            <Route
+              path={localRoutes.accountabilityDetail}
+              element={renderProtectedElement(<AccountabilityDetail />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
               ])}
             />
             <Route path="/" element={<Dashboard />} />
