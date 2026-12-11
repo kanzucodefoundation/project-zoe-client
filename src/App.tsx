@@ -49,6 +49,10 @@ import Distributions from './modules/finance/Distributions';
 import CategoryRules from './modules/finance/CategoryRules';
 import FinancialReports from './modules/finance/FinancialReports';
 import ChartOfAccounts from './modules/finance/ChartOfAccounts';
+import BudgetList from './modules/finance/budget/BudgetList';
+import BudgetForm from './modules/finance/budget/BudgetForm';
+import BudgetDetail from './modules/finance/budget/BudgetDetail';
+import MakerCheckerConfigForm from './modules/finance/budget/MakerCheckerConfigForm';
 import TaskQueue from './modules/tasks/TaskQueue';
 import MyTasks from './modules/tasks/MyTasks';
 import AssignTasks from './modules/tasks/AssignTasks';
@@ -341,6 +345,42 @@ function App() {
               element={renderProtectedElement(<QuickBooksSettings />, [
                 appPermissions.roleIntegrationsView,
                 appPermissions.roleIntegrationsEdit,
+              ])}
+            />
+            {/* Budgeting */}
+            <Route
+              path={localRoutes.budgets}
+              element={renderProtectedElement(<BudgetList />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
+            <Route
+              path={localRoutes.budgetNew}
+              element={renderProtectedElement(<BudgetForm />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
+            <Route
+              path="/finance/budgets/:id/edit"
+              element={renderProtectedElement(<BudgetForm />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
+            <Route
+              path={localRoutes.budgetDetail}
+              element={renderProtectedElement(<BudgetDetail />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
+            <Route
+              path={localRoutes.makerCheckerConfig}
+              element={renderProtectedElement(<MakerCheckerConfigForm />, [
+                appPermissions.roleUserView,
+                appPermissions.roleUserEdit,
               ])}
             />
             <Route path="/" element={<Dashboard />} />

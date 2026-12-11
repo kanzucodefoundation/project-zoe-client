@@ -110,6 +110,12 @@ export const localRoutes = {
   financialReports: '/admin/financial-management/reports',
   chartOfAccounts: '/admin/financial-management/chart-of-accounts',
 
+  // Budgeting
+  budgets: '/finance/budgets',
+  budgetNew: '/finance/budgets/new',
+  budgetDetail: '/finance/budgets/:id',
+  makerCheckerConfig: '/admin/maker-checker-config',
+
   // Notifications
   notifications: '/admin/notifications',
   notificationMessages: '/notifications',
@@ -205,6 +211,10 @@ export const remoteRoutes = {
   financialGivingCategories: `${apiBaseUrl}/api/finance/giving-categories`,
   financialAccountingBatch: `${apiBaseUrl}/api/finance/accounting`,
   chartOfAccounts: `${apiBaseUrl}/api/finance/chart-of-accounts`,
+
+  // Budgeting
+  budgets: `${apiBaseUrl}/api/budgeting/budgets`,
+  makerCheckerConfig: `${apiBaseUrl}/api/maker-checker/config`,
 
   // Notifications
   notificationSettings: `${apiBaseUrl}/api/notifications/settings`,
