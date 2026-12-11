@@ -5,5 +5,6 @@ export { default as Reconciliation } from './Reconciliation';
 export { default as Distributions } from './Distributions';
 export { default as CategoryRules } from './CategoryRules';
 export { default as FinancialReports } from './FinancialReports';
+export { default as ChartOfAccounts } from './ChartOfAccounts';
 
 export * from './types';

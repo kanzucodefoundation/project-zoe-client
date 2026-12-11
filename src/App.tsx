@@ -48,6 +48,16 @@ import Reconciliation from './modules/finance/Reconciliation';
 import Distributions from './modules/finance/Distributions';
 import CategoryRules from './modules/finance/CategoryRules';
 import FinancialReports from './modules/finance/FinancialReports';
+import ChartOfAccounts from './modules/finance/ChartOfAccounts';
+import BudgetList from './modules/finance/budget/BudgetList';
+import BudgetForm from './modules/finance/budget/BudgetForm';
+import BudgetDetail from './modules/finance/budget/BudgetDetail';
+import MakerCheckerConfigForm from './modules/finance/budget/MakerCheckerConfigForm';
+import RequisitionList from './modules/finance/budget/RequisitionList';
+import RequisitionForm from './modules/finance/budget/RequisitionForm';
+import RequisitionDetail from './modules/finance/budget/RequisitionDetail';
+import AccountabilityList from './modules/finance/budget/AccountabilityList';
+import AccountabilityDetail from './modules/finance/budget/AccountabilityDetail';
 import TaskQueue from './modules/tasks/TaskQueue';
 import MyTasks from './modules/tasks/MyTasks';
 import AssignTasks from './modules/tasks/AssignTasks';
@@ -57,6 +67,7 @@ import CheckInScreen from './modules/attendance/CheckInScreen';
 import ServiceSchedules from './modules/attendance/schedules/ServiceSchedules';
 import AttendanceHistory from './modules/attendance/history/AttendanceHistory';
 import NotificationsPage from './modules/notifications/Notifications.tsx';
+import QuickBooksSettings from './modules/integrations/QuickBooksSettings';
 
 const Splash = () => (
   <div
@@ -191,6 +202,12 @@ function App() {
               ])}
             />
             <Route
+              path="/reports/:reportId/submissions/:submissionId/edit"
+              element={renderProtectedElement(<ReportSubmissionForm />, [
+                appPermissions.roleReportView,
+              ])}
+            />
+            <Route
               path={localRoutes.groups}
               element={renderProtectedElement(<Groups />, [
                 appPermissions.roleGroupView,
@@ -261,6 +278,13 @@ function App() {
               ])}
             />
             <Route
+              path={localRoutes.chartOfAccounts}
+              element={renderProtectedElement(<ChartOfAccounts />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
+            <Route
               path={localRoutes.tasks}
               element={renderProtectedElement(
                 <TaskQueue />,
@@ -315,9 +339,106 @@ function App() {
                 attendanceViewCapabilities,
               )}
             />
-            <Route 
-              path={localRoutes.notificationMessages} 
-              element={<NotificationsPage />} />
+            <Route
+              path={localRoutes.notificationMessages}
+              element={<NotificationsPage />}
+            />
+            {/* Its own permission, so a finance user can connect QuickBooks
+                without being made an admin. This only hides UI. */}
+            <Route
+              path={localRoutes.integrations}
+              element={renderProtectedElement(<QuickBooksSettings />, [
+                appPermissions.roleIntegrationsView,
+                appPermissions.roleIntegrationsEdit,
+              ])}
+            />
+            {/* Budgeting */}
+            <Route
+              path={localRoutes.budgets}
+              element={renderProtectedElement(<BudgetList />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
+            <Route
+              path={localRoutes.budgetNew}
+              element={renderProtectedElement(<BudgetForm />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
+            <Route
+              path="/finance/budgets/:id/edit"
+              element={renderProtectedElement(<BudgetForm />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
+            <Route
+              path={localRoutes.budgetDetail}
+              element={renderProtectedElement(<BudgetDetail />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
+            <Route
+              path={localRoutes.makerCheckerConfig}
+              element={renderProtectedElement(<MakerCheckerConfigForm />, [
+                appPermissions.roleUserView,
+                appPermissions.roleUserEdit,
+              ])}
+            />
+            {/* Requisitions */}
+            <Route
+              path={localRoutes.requisitions}
+              element={renderProtectedElement(<RequisitionList />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
+            <Route
+              path={localRoutes.requisitionNew}
+              element={renderProtectedElement(<RequisitionForm />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
+            <Route
+              path="/finance/requisitions/:id/edit"
+              element={renderProtectedElement(<RequisitionForm />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
+            <Route
+              path={localRoutes.requisitionDetail}
+              element={renderProtectedElement(<RequisitionDetail />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
+            {/* Accountabilities */}
+            <Route
+              path={localRoutes.accountabilities}
+              element={renderProtectedElement(<AccountabilityList />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
+            <Route
+              path="/finance/accountabilities/new"
+              element={renderProtectedElement(<AccountabilityDetail />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
+            <Route
+              path={localRoutes.accountabilityDetail}
+              element={renderProtectedElement(<AccountabilityDetail />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
             <Route path="/" element={<Dashboard />} />
             {/* We'll add more routes here as we migrate modules */}
             <Route path="*" element={<Dashboard />} />

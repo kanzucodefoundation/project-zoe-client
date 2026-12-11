@@ -30,6 +30,9 @@ export const appPermissions = {
 
   manageHelp: 'MANAGE_HELP',
 
+  roleIntegrationsView: 'INTEGRATIONS_VIEW',
+  roleIntegrationsEdit: 'INTEGRATIONS_EDIT',
+
   roleFinanceView: 'FINANCE_VIEW',
   roleFinanceEdit: 'FINANCE_EDIT',
 
@@ -105,6 +108,22 @@ export const localRoutes = {
   financialDistributions: '/admin/financial-management/distributions',
   financialCategoryRules: '/admin/financial-management/category-rules',
   financialReports: '/admin/financial-management/reports',
+  chartOfAccounts: '/admin/financial-management/chart-of-accounts',
+
+  // Budgeting
+  budgets: '/finance/budgets',
+  budgetNew: '/finance/budgets/new',
+  budgetDetail: '/finance/budgets/:id',
+  makerCheckerConfig: '/admin/maker-checker-config',
+
+  // Requisitions
+  requisitions: '/finance/requisitions',
+  requisitionNew: '/finance/requisitions/new',
+  requisitionDetail: '/finance/requisitions/:id',
+
+  // Accountabilities
+  accountabilities: '/finance/accountabilities',
+  accountabilityDetail: '/finance/accountabilities/:id',
 
   // Notifications
   notifications: '/admin/notifications',
@@ -120,11 +139,14 @@ export const localRoutes = {
   attendance: '/attendance',
   attendanceSchedules: '/attendance/schedules',
   attendanceHistory: '/attendance/history',
+
+  // Integrations
+  integrations: '/integrations',
 };
 
 export const apiBaseUrl =
   import.meta.env.VITE_API_URL ||
-  'https://projectzoe.kanzucodefoundation.org/server';
+  'https://app.projectzoe.org';
 
 export const remoteRoutes = {
   authServer: apiBaseUrl,
@@ -192,8 +214,22 @@ export const remoteRoutes = {
   financialAccounts: `${apiBaseUrl}/api/finance/accounts`,
   financialTransactions: `${apiBaseUrl}/api/finance/transactions`,
   financialReconciliation: `${apiBaseUrl}/api/finance/reconciliation`,
+  financialReports: `${apiBaseUrl}/api/finance/reports`,
   financialDistributions: `${apiBaseUrl}/api/finance/distributions`,
   financialCategoryRules: `${apiBaseUrl}/api/finance/category-rules`,
+  financialGivingCategories: `${apiBaseUrl}/api/finance/giving-categories`,
+  financialAccountingBatch: `${apiBaseUrl}/api/finance/accounting`,
+  chartOfAccounts: `${apiBaseUrl}/api/finance/chart-of-accounts`,
+
+  // Budgeting
+  budgets: `${apiBaseUrl}/api/budgeting/budgets`,
+  makerCheckerConfig: `${apiBaseUrl}/api/maker-checker/config`,
+
+  // Requisitions
+  requisitions: `${apiBaseUrl}/api/budgeting/requisitions`,
+
+  // Accountabilities
+  accountabilities: `${apiBaseUrl}/api/budgeting/accountabilities`,
 
   // Notifications
   notificationSettings: `${apiBaseUrl}/api/notifications/settings`,
@@ -205,4 +241,16 @@ export const remoteRoutes = {
   // Attendance
   services: `${apiBaseUrl}/api/services`,
   fellowships: `${apiBaseUrl}/api/fellowships`,
+
+  // Integrations — QuickBooks
+  quickbooksConnect: `${apiBaseUrl}/api/integrations/quickbooks/connect`,
+  quickbooksConnection: `${apiBaseUrl}/api/integrations/quickbooks/connection`,
+  quickbooksCompanyInfo: `${apiBaseUrl}/api/integrations/quickbooks/company-info`,
+  quickbooksUserInfo: `${apiBaseUrl}/api/integrations/quickbooks/userinfo`,
+  quickbooksCharges: `${apiBaseUrl}/api/integrations/quickbooks/charges`,
+  externalMappings: `${apiBaseUrl}/api/integrations/mappings`,
+
+  // Finance — Accounting (QuickBooks posting)
+  financialAccounting: (txnId: number) =>
+    `${apiBaseUrl}/api/finance/transactions/${txnId}/accounting`,
 };
