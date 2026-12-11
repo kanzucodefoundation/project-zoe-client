@@ -228,8 +228,15 @@ export default function RequisitionForm() {
       setSaving(false);
       navigate(`/finance/requisitions/${data.id}`);
     };
-    const onError = (err: any) => {
-      setError(err?.message ?? 'Save failed');
+    const onError = (err: any, res: any) => {
+      let readableErr
+      if (res) {
+        readableErr = res?.statusText + ', ' + res?.data.message;
+      } else {
+        readableErr = err?.message;
+      }
+      console.error(err); 
+      setError(readableErr ?? 'Save failed');
       setSaving(false);
     };
 

@@ -191,8 +191,15 @@ export default function RequisitionDetail() {
         closeAction();
         loadAll();
       },
-      (err: any) => {
-        toast.error(err?.message ?? 'Action failed');
+      (err: any, res: any) => {
+        let readableErr
+        if (res) {
+          readableErr = res?.statusText + ', ' + res?.data.message;
+        } else {
+          readableErr = err?.message;
+        }
+        console.error(err); 
+        toast.error(readableErr ?? 'Action failed');
         setActing(false);
       },
     );
@@ -383,7 +390,7 @@ export default function RequisitionDetail() {
               </TableRow>
               <TableRow>
                 <TableCell colSpan={2} align="right" sx={{ fontWeight: 700 }}>Amount Due</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700, color: 'primary.main' }}>
+                <TableCell align="right" sx={{ fontWeight: 700 }}>
                   {fmt(r.amountDue, r.currency)}
                 </TableCell>
                 <TableCell />
