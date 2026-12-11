@@ -98,7 +98,33 @@ export default function BudgetForm() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [draftRestored, setDraftRestored] = useState(false);
   const isMobile = useMediaQuery('(max-width:600px)');
+
+  const DRAFT_KEY = 'budget_form_draft';
+
+  // Restore draft on mount (new budgets only)
+  useEffect(() => {
+    if (isEdit) return;
+    try {
+      const saved = localStorage.getItem(DRAFT_KEY);
+      if (saved) {
+        const draft = JSON.parse(saved);
+        if (draft.groupId) setGroupId(draft.groupId);
+        if (draft.fiscalYear) setFiscalYear(draft.fiscalYear);
+        if (draft.fiscalYearStartMonth) setFiscalYearStartMonth(draft.fiscalYearStartMonth);
+        if (draft.currency) setCurrency(draft.currency);
+        if (draft.lineItems?.length) setLineItems(draft.lineItems);
+        setDraftRestored(true);
+      }
+    } catch {}
+  }, []);
+
+  // Auto-save draft on every change (new budgets only)
+  useEffect(() => {
+    if (isEdit) return;
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ groupId, fiscalYear, fiscalYearStartMonth, currency, lineItems }));
+  }, [groupId, fiscalYear, fiscalYearStartMonth, currency, lineItems]);
 
   useEffect(() => {
     get(
@@ -214,6 +240,7 @@ export default function BudgetForm() {
     setError(null);
 
     const onSuccess = (data: any) => {
+      localStorage.removeItem(DRAFT_KEY);
       toast.success(isEdit ? 'Budget updated.' : 'Budget created.');
       setSaving(false);
       navigate(`/finance/budgets/${data.id}`);
@@ -257,6 +284,24 @@ export default function BudgetForm() {
       </Stack>
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+
+      {draftRestored && (
+        <Alert
+          severity="info"
+          sx={{ mb: 2 }}
+          onClose={() => {
+            localStorage.removeItem(DRAFT_KEY);
+            setGroupId('');
+            setFiscalYear(String(CURRENT_YEAR));
+            setFiscalYearStartMonth('1');
+            setCurrency('UGX');
+            setLineItems([emptyLine(0)]);
+            setDraftRestored(false);
+          }}
+        >
+          Your previous unsaved work has been restored. Close this banner to discard it and start fresh.
+        </Alert>
+      )}
 
       <Paper sx={{ p: 3, mb: 3 }} elevation={1}>
         <Typography variant="subtitle1" fontWeight={600} mb={2}>Budget Details</Typography>
