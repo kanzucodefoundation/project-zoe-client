@@ -216,6 +216,16 @@ const navItems: NavItem[] = [
         path: localRoutes.budgets,
       },
       {
+        name: 'Requisitions',
+        icon: <AssignmentIndRoundedIcon />,
+        path: localRoutes.requisitions,
+      },
+      {
+        name: 'Accountability',
+        icon: <AssignmentTurnedInRoundedIcon />,
+        path: localRoutes.accountabilities,
+      },
+      {
         name: 'Chart of Accounts',
         icon: <AccountTreeIcon />,
         path: localRoutes.chartOfAccounts,

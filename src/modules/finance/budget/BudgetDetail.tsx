@@ -13,7 +13,6 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  Divider,
   Grid,
   IconButton,
   Paper,
@@ -35,14 +34,13 @@ import {
   RateReview as ReviewIcon,
   Cancel as RejectIcon,
   Undo as ReturnIcon,
-  PlayArrow as ActivateIcon,
   Lock as CloseIcon,
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
 import { get, post } from '../../../utils/ajax';
 import { remoteRoutes, localRoutes } from '../../../data/constants';
 
-type BudgetStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'ACTIVE' | 'CLOSED';
+type BudgetStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'CLOSED';
 
 interface AllocationBucket {
   label: string;
@@ -90,8 +88,7 @@ interface Budget {
 const STATUS_COLORS: Record<BudgetStatus, 'default' | 'warning' | 'info' | 'success' | 'error'> = {
   DRAFT: 'default',
   SUBMITTED: 'warning',
-  APPROVED: 'info',
-  ACTIVE: 'success',
+  APPROVED: 'success',
   CLOSED: 'error',
 };
 
@@ -103,7 +100,7 @@ const MONTH_NAMES = [
 const fmt = (n: number, currency: string) =>
   new Intl.NumberFormat('en-UG', { style: 'currency', currency, maximumFractionDigits: 0 }).format(n);
 
-type ActionType = 'submit' | 'review' | 'approve' | 'reject' | 'return' | 'activate' | 'close';
+type ActionType = 'submit' | 'review' | 'approve' | 'reject' | 'return' | 'close';
 
 export default function BudgetDetail() {
   const navigate = useNavigate();
@@ -168,8 +165,15 @@ export default function BudgetDetail() {
         closeAction();
         loadAll();
       },
-      (err: any) => {
-        toast.error(err?.message ?? 'Action failed');
+      (err: any, res:any) => {
+        let readableErr
+        if(res){
+          readableErr = res?.statusText + ', '+ res?.data.message ;
+        }else{
+          readableErr = err?.message;
+        }
+        console.error(err); 
+        toast.error(readableErr ?? 'Action failed');
         setActing(false);
       },
     );
@@ -195,7 +199,7 @@ export default function BudgetDetail() {
 
   return (
     <Container maxWidth="lg" sx={{ py: 3 }}>
-      <Stack direction="row" alignItems="center" spacing={1} mb={3}>
+      <Stack direction="row" alignItems="center" spacing={1} mb={3} flexWrap="wrap" useFlexGap>
         <IconButton onClick={() => navigate(localRoutes.budgets)}>
           <BackIcon />
         </IconButton>
@@ -269,11 +273,6 @@ export default function BudgetDetail() {
             </>
           )}
           {budget.status === 'APPROVED' && (
-            <Button size="small" variant="contained" color="success" startIcon={<ActivateIcon />} onClick={() => openAction('activate')}>
-              Activate
-            </Button>
-          )}
-          {(budget.status === 'APPROVED' || budget.status === 'ACTIVE') && (
             <Button size="small" variant="outlined" color="error" startIcon={<CloseIcon />} onClick={() => openAction('close')}>
               Close
             </Button>
@@ -358,28 +357,30 @@ export default function BudgetDetail() {
       {history.length > 0 && (
         <Paper sx={{ p: 2 }} elevation={1}>
           <Typography variant="subtitle1" fontWeight={600} mb={2}>Approval History</Typography>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>Action</TableCell>
-                <TableCell>Level</TableCell>
-                <TableCell>By</TableCell>
-                <TableCell>Notes</TableCell>
-                <TableCell>Date</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {history.map((h) => (
-                <TableRow key={h.id}>
-                  <TableCell>{h.action}</TableCell>
-                  <TableCell>{h.level}</TableCell>
-                  <TableCell>{h.performedByName}</TableCell>
-                  <TableCell>{h.notes ?? '—'}</TableCell>
-                  <TableCell>{new Date(h.createdAt).toLocaleString()}</TableCell>
+          <TableContainer>
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell>Action</TableCell>
+                  <TableCell>Level</TableCell>
+                  <TableCell>By</TableCell>
+                  <TableCell>Notes</TableCell>
+                  <TableCell>Date</TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHead>
+              <TableBody>
+                {history.map((h) => (
+                  <TableRow key={h.id}>
+                    <TableCell>{h.action}</TableCell>
+                    <TableCell>{h.level}</TableCell>
+                    <TableCell>{h.performedByName}</TableCell>
+                    <TableCell>{h.notes ?? '—'}</TableCell>
+                    <TableCell>{new Date(h.createdAt).toLocaleString()}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
         </Paper>
       )}
 

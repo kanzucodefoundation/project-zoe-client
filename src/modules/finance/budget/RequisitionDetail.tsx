@@ -39,6 +39,7 @@ import {
   Cancel as RejectIcon,
   Undo as ReturnIcon,
   AccountBalance as DisburseIcon,
+  Assignment as AccountabilityIcon,
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
 import { get, post } from '../../../utils/ajax';
@@ -109,6 +110,7 @@ export default function RequisitionDetail() {
   const [accounts, setAccounts] = useState<FinancialAccount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [existingAccountabilityId, setExistingAccountabilityId] = useState<number | null>(null);
 
   const [actionDialog, setActionDialog] = useState<{ open: boolean; type: ActionType | null }>({
     open: false,
@@ -135,6 +137,15 @@ export default function RequisitionDetail() {
     get(
       `${remoteRoutes.requisitions}/${id}/history`,
       (data: HistoryEntry[]) => setHistory(data),
+      () => {},
+    );
+
+    get(
+      `${remoteRoutes.accountabilities}?requisitionId=${id}`,
+      (data: Array<{ id: number }>) => {
+        if (data?.length) setExistingAccountabilityId(data[0].id);
+        else setExistingAccountabilityId(null);
+      },
       () => {},
     );
   };
@@ -180,8 +191,15 @@ export default function RequisitionDetail() {
         closeAction();
         loadAll();
       },
-      (err: any) => {
-        toast.error(err?.message ?? 'Action failed');
+      (err: any, res: any) => {
+        let readableErr
+        if (res) {
+          readableErr = res?.statusText + ', ' + res?.data.message;
+        } else {
+          readableErr = err?.message;
+        }
+        console.error(err); 
+        toast.error(readableErr ?? 'Action failed');
         setActing(false);
       },
     );
@@ -207,7 +225,7 @@ export default function RequisitionDetail() {
 
   return (
     <Container maxWidth="lg" sx={{ py: 3 }}>
-      <Stack direction="row" alignItems="center" spacing={1} mb={3}>
+      <Stack direction="row" alignItems="center" spacing={1} mb={3} flexWrap="wrap" useFlexGap>
         <IconButton onClick={() => navigate(localRoutes.requisitions)}>
           <BackIcon />
         </IconButton>
@@ -306,6 +324,29 @@ export default function RequisitionDetail() {
               Disburse
             </Button>
           )}
+          {(r.status === 'DISBURSED' || r.status === 'CLOSED') && (
+            existingAccountabilityId ? (
+              <Button
+                size="small"
+                variant="outlined"
+                color="secondary"
+                startIcon={<AccountabilityIcon />}
+                onClick={() => navigate(`/finance/accountabilities/${existingAccountabilityId}`)}
+              >
+                View Accountability
+              </Button>
+            ) : r.status === 'DISBURSED' ? (
+              <Button
+                size="small"
+                variant="contained"
+                color="secondary"
+                startIcon={<AccountabilityIcon />}
+                onClick={() => navigate(`/finance/accountabilities/new?requisitionId=${r.id}`)}
+              >
+                Create Accountability
+              </Button>
+            ) : null
+          )}
         </Stack>
       </Paper>
 
@@ -349,7 +390,7 @@ export default function RequisitionDetail() {
               </TableRow>
               <TableRow>
                 <TableCell colSpan={2} align="right" sx={{ fontWeight: 700 }}>Amount Due</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700, color: 'primary.main' }}>
+                <TableCell align="right" sx={{ fontWeight: 700 }}>
                   {fmt(r.amountDue, r.currency)}
                 </TableCell>
                 <TableCell />
@@ -363,28 +404,30 @@ export default function RequisitionDetail() {
       {history.length > 0 && (
         <Paper sx={{ p: 2 }} elevation={1}>
           <Typography variant="subtitle1" fontWeight={600} mb={2}>Approval History</Typography>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>Action</TableCell>
-                <TableCell>Level</TableCell>
-                <TableCell>By</TableCell>
-                <TableCell>Notes</TableCell>
-                <TableCell>Date</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {history.map((h) => (
-                <TableRow key={h.id}>
-                  <TableCell>{h.action}</TableCell>
-                  <TableCell>{h.level}</TableCell>
-                  <TableCell>{h.performedByName}</TableCell>
-                  <TableCell>{h.notes ?? '—'}</TableCell>
-                  <TableCell>{new Date(h.createdAt).toLocaleString()}</TableCell>
+          <TableContainer>
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell>Action</TableCell>
+                  <TableCell>Level</TableCell>
+                  <TableCell>By</TableCell>
+                  <TableCell>Notes</TableCell>
+                  <TableCell>Date</TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHead>
+              <TableBody>
+                {history.map((h) => (
+                  <TableRow key={h.id}>
+                    <TableCell>{h.action}</TableCell>
+                    <TableCell>{h.level}</TableCell>
+                    <TableCell>{h.performedByName}</TableCell>
+                    <TableCell>{h.notes ?? '—'}</TableCell>
+                    <TableCell>{new Date(h.createdAt).toLocaleString()}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
         </Paper>
       )}
 
