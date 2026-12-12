@@ -137,17 +137,17 @@ function PendingMyActionSection() {
     {
       label: `Budgets (${data.budgets.length})`,
       items: data.budgets,
-      path: (id) => `/finance/budgets/${id}`,
+      path: (id: number) => `/finance/budgets/${id}`,
     },
     {
       label: `Requisitions (${data.requisitions.length})`,
       items: data.requisitions,
-      path: (id) => `/finance/requisitions/${id}`,
+      path: (id: number) => `/finance/requisitions/${id}`,
     },
     {
       label: `Accountabilities (${data.accountabilities.length})`,
       items: data.accountabilities,
-      path: (id) => `/finance/accountabilities/${id}`,
+      path: (id: number) => `/finance/accountabilities/${id}`,
     },
   ].filter((t) => t.items.length > 0);
 
