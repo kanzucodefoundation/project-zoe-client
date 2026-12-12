@@ -19,73 +19,98 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  TextField,
   Typography,
 } from '@mui/material';
 import { Add as AddIcon } from '@mui/icons-material';
 import { get } from '../../../utils/ajax';
 import { remoteRoutes, localRoutes } from '../../../data/constants';
 
-type BudgetStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'ACTIVE' | 'CLOSED';
+type BudgetStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'CLOSED';
+const NO_BUDGET = 'NO_BUDGET';
 
 interface Budget {
   id: number;
   groupId: number;
+  groupName: string | null;
   fiscalYear: number;
   fiscalYearStartMonth: number;
   currency: string;
   status: BudgetStatus;
 }
 
-const STATUS_COLORS: Record<BudgetStatus, 'default' | 'warning' | 'info' | 'success' | 'error'> = {
+interface GapEntry {
+  groupId: number;
+  groupName: string;
+}
+
+const STATUS_COLORS: Record<BudgetStatus, 'default' | 'warning' | 'info' | 'error'> = {
   DRAFT: 'default',
   SUBMITTED: 'warning',
   APPROVED: 'info',
-  ACTIVE: 'success',
   CLOSED: 'error',
 };
 
-const CURRENT_YEAR = new Date().getFullYear();
+const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+const currentYear = new Date().getFullYear();
+const FISCAL_YEAR_OPTIONS = [currentYear - 1, currentYear, currentYear + 1];
 
 export default function BudgetList() {
   const navigate = useNavigate();
   const [budgets, setBudgets] = useState<Budget[]>([]);
+  const [gaps, setGaps] = useState<GapEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [groupId, setGroupId] = useState('');
-  const [fiscalYear, setFiscalYear] = useState(String(CURRENT_YEAR));
+  const [fiscalYear, setFiscalYear] = useState('');
   const [status, setStatus] = useState('');
+
+  const isGapsMode = status === NO_BUDGET;
 
   const load = () => {
     setLoading(true);
     setError(null);
-    const params = new URLSearchParams();
-    if (groupId) params.set('groupId', groupId);
-    if (fiscalYear) params.set('fiscalYear', fiscalYear);
-    if (status) params.set('status', status);
-    get(
-      `${remoteRoutes.budgets}?${params.toString()}`,
-      (data: Budget[]) => {
-        setBudgets(data);
+
+    if (isGapsMode) {
+      if (!fiscalYear) {
+        setGaps([]);
         setLoading(false);
-      },
-      (err: any, res: any) => {
-        let readableErr
-        if (res) {
-          readableErr = res?.statusText + ', ' + res?.data.message;
-        } else {
-          readableErr = err?.message;
-        }
-        console.error(err?.message);
-        setError(readableErr ?? err?.message ?? 'Failed to load budgets');
-        setLoading(false);
-      },
-    );
+        return;
+      }
+      get(
+        `${remoteRoutes.budgetGaps}?fiscalYear=${fiscalYear}`,
+        (data: GapEntry[]) => {
+          setGaps(data);
+          setLoading(false);
+        },
+        (err: any, res: any) => {
+          setError(res ? `${res?.statusText}, ${res?.data?.message}` : err?.message);
+          setLoading(false);
+        },
+      );
+    } else {
+      const params = new URLSearchParams();
+      if (fiscalYear) params.set('fiscalYear', fiscalYear);
+      if (status) params.set('status', status);
+      get(
+        `${remoteRoutes.budgets}?${params.toString()}`,
+        (data: Budget[]) => {
+          setBudgets(data);
+          setLoading(false);
+        },
+        (err: any, res: any) => {
+          setError(res ? `${res?.statusText}, ${res?.data?.message}` : err?.message);
+          setLoading(false);
+        },
+      );
+    }
   };
 
   useEffect(() => {
     load();
-  }, [groupId, fiscalYear, status]);
+  }, [fiscalYear, status]);
 
   return (
     <Container maxWidth="lg" sx={{ py: 3 }}>
@@ -101,32 +126,37 @@ export default function BudgetList() {
       </Stack>
 
       <Stack direction="row" spacing={2} mb={3} flexWrap="wrap" useFlexGap>
-        <TextField
-          label="Location ID"
-          size="small"
-          value={groupId}
-          onChange={(e) => setGroupId(e.target.value)}
-          type="number"
-          sx={{ width: { xs: '100%', sm: 160 } }}
-        />
-        <TextField
-          label="Fiscal Year"
-          size="small"
-          value={fiscalYear}
-          onChange={(e) => setFiscalYear(e.target.value)}
-          type="number"
-          sx={{ width: { xs: '100%', sm: 140 } }}
-        />
+        <FormControl size="small" sx={{ width: { xs: '100%', sm: 160 } }}>
+          <InputLabel>Fiscal Year</InputLabel>
+          <Select
+            value={fiscalYear}
+            label="Fiscal Year"
+            onChange={(e) => setFiscalYear(e.target.value)}
+          >
+            <MenuItem value="">All years</MenuItem>
+            {FISCAL_YEAR_OPTIONS.map((y) => (
+              <MenuItem key={y} value={String(y)}>{y}</MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+
         <FormControl size="small" sx={{ width: { xs: '100%', sm: 160 } }}>
           <InputLabel>Status</InputLabel>
           <Select value={status} label="Status" onChange={(e) => setStatus(e.target.value)}>
             <MenuItem value="">All</MenuItem>
-            {(['DRAFT', 'SUBMITTED', 'APPROVED', 'ACTIVE', 'CLOSED'] as BudgetStatus[]).map((s) => (
+            {(['DRAFT', 'SUBMITTED', 'APPROVED', 'CLOSED'] as BudgetStatus[]).map((s) => (
               <MenuItem key={s} value={s}>{s}</MenuItem>
             ))}
+            <MenuItem value={NO_BUDGET}>No Budget</MenuItem>
           </Select>
         </FormControl>
       </Stack>
+
+      {isGapsMode && !fiscalYear && (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          Select a fiscal year to see which locations have no budget.
+        </Alert>
+      )}
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
@@ -134,15 +164,59 @@ export default function BudgetList() {
         <Box display="flex" justifyContent="center" py={6}>
           <CircularProgress />
         </Box>
+      ) : isGapsMode ? (
+        <TableContainer component={Paper} elevation={1}>
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell>Location</TableCell>
+                <TableCell>Fiscal Year</TableCell>
+                <TableCell>Status</TableCell>
+                <TableCell />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {gaps.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4} align="center" sx={{ color: 'text.secondary', py: 4 }}>
+                    {fiscalYear
+                      ? 'All locations have a budget for this fiscal year.'
+                      : 'Select a fiscal year above.'}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                gaps.map((g) => (
+                  <TableRow key={g.groupId}>
+                    <TableCell>{g.groupName}</TableCell>
+                    <TableCell>{fiscalYear}</TableCell>
+                    <TableCell>
+                      <Chip label="No Budget" color="error" size="small" />
+                    </TableCell>
+                    <TableCell align="right">
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        onClick={() =>
+                          navigate(`${localRoutes.budgetNew}?groupId=${g.groupId}`)
+                        }
+                      >
+                        Create
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
       ) : (
         <TableContainer component={Paper} elevation={1}>
           <Table size="small">
             <TableHead>
               <TableRow>
-                <TableCell>ID</TableCell>
-                <TableCell>Location (Group)</TableCell>
+                <TableCell>Location</TableCell>
                 <TableCell>Fiscal Year</TableCell>
-                <TableCell>Start Month</TableCell>
+                <TableCell>Starts</TableCell>
                 <TableCell>Currency</TableCell>
                 <TableCell>Status</TableCell>
               </TableRow>
@@ -150,7 +224,7 @@ export default function BudgetList() {
             <TableBody>
               {budgets.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} align="center" sx={{ color: 'text.secondary', py: 4 }}>
+                  <TableCell colSpan={5} align="center" sx={{ color: 'text.secondary', py: 4 }}>
                     No budgets found.
                   </TableCell>
                 </TableRow>
@@ -162,15 +236,14 @@ export default function BudgetList() {
                     sx={{ cursor: 'pointer' }}
                     onClick={() => navigate(`/finance/budgets/${b.id}`)}
                   >
-                    <TableCell>{b.id}</TableCell>
-                    <TableCell>{b.groupId}</TableCell>
+                    <TableCell>{b.groupName ?? `Group ${b.groupId}`}</TableCell>
                     <TableCell>{b.fiscalYear}</TableCell>
-                    <TableCell>{b.fiscalYearStartMonth}</TableCell>
+                    <TableCell>{MONTH_NAMES[b.fiscalYearStartMonth - 1]}</TableCell>
                     <TableCell>{b.currency}</TableCell>
                     <TableCell>
                       <Chip
                         label={b.status}
-                        color={STATUS_COLORS[b.status]}
+                        color={STATUS_COLORS[b.status] ?? 'default'}
                         size="small"
                       />
                     </TableCell>
