@@ -159,7 +159,6 @@ export const remoteRoutes = {
   signup: `${apiBaseUrl}/api/register`,
   dashboardSummary: `${apiBaseUrl}/api/dashboard/summary`,
   dashboardBirthdays: `${apiBaseUrl}/api/dashboard/birthdays-this-week`,
-  profile: `${apiBaseUrl}/api/auth/profile`,
   register: `${apiBaseUrl}/api/register`,
   forgotPassword: `${apiBaseUrl}/api/auth/forgot-password`,
   resetPassword: `${apiBaseUrl}/api/auth/reset-password`,
