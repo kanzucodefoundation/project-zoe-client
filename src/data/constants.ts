@@ -125,6 +125,10 @@ export const localRoutes = {
   accountabilities: '/finance/accountabilities',
   accountabilityDetail: '/finance/accountabilities/:id',
 
+  // Finance Overview
+  financeOverviewEntry: '/finance/overview',
+  financeOverview: '/finance/overview/:groupId',
+
   // Notifications
   notifications: '/admin/notifications',
   notificationMessages: '/notifications',
@@ -230,6 +234,11 @@ export const remoteRoutes = {
 
   // Accountabilities
   accountabilities: `${apiBaseUrl}/api/budgeting/accountabilities`,
+
+  // Finance Overview
+  financeOverview: `${apiBaseUrl}/api/finance/overview`,
+  pendingMyAction: `${apiBaseUrl}/api/finance/pending-my-action`,
+  myGroups: `${apiBaseUrl}/api/users/me/groups`,
 
   // Notifications
   notificationSettings: `${apiBaseUrl}/api/notifications/settings`,
