@@ -45,15 +45,13 @@ const STATUS_COLORS: Record<BudgetStatus, 'default' | 'warning' | 'info' | 'succ
   CLOSED: 'error',
 };
 
-const CURRENT_YEAR = new Date().getFullYear();
-
 export default function BudgetList() {
   const navigate = useNavigate();
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [groupId, setGroupId] = useState('');
-  const [fiscalYear, setFiscalYear] = useState(String(CURRENT_YEAR));
+  const [fiscalYear, setFiscalYear] = useState('');
   const [status, setStatus] = useState('');
 
   const load = () => {
