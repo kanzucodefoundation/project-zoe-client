@@ -152,9 +152,14 @@ export default function BudgetForm() {
           setFiscalYear(String(data.fiscalYear));
           setFiscalYearStartMonth(String(data.fiscalYearStartMonth));
           setCurrency(data.currency);
-          if (data.lineItems?.length) {
+          const allItems: any[] = [
+            ...(data.income?.lineItems ?? []),
+            ...(data.expenditure?.operational?.lineItems ?? []),
+            ...(data.expenditure?.capitalExpenditure?.lineItems ?? []),
+          ].sort((a, b) => a.sortOrder - b.sortOrder);
+          if (allItems.length) {
             setLineItems(
-              data.lineItems.map((li: any) => ({
+              allItems.map((li: any) => ({
                 id: li.id,
                 accountCode: li.accountCode,
                 description: li.description,

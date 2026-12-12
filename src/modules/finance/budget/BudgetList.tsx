@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Alert,
@@ -26,6 +26,7 @@ import { get } from '../../../utils/ajax';
 import { remoteRoutes, localRoutes } from '../../../data/constants';
 
 type BudgetStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'CLOSED';
+const NO_BUDGET = 'NO_BUDGET';
 
 interface Budget {
   id: number;
@@ -35,6 +36,11 @@ interface Budget {
   fiscalYearStartMonth: number;
   currency: string;
   status: BudgetStatus;
+}
+
+interface GapEntry {
+  groupId: number;
+  groupName: string;
 }
 
 const STATUS_COLORS: Record<BudgetStatus, 'default' | 'warning' | 'info' | 'error'> = {
@@ -49,46 +55,62 @@ const MONTH_NAMES = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
+const currentYear = new Date().getFullYear();
+const FISCAL_YEAR_OPTIONS = [currentYear - 1, currentYear, currentYear + 1];
+
 export default function BudgetList() {
   const navigate = useNavigate();
   const [budgets, setBudgets] = useState<Budget[]>([]);
+  const [gaps, setGaps] = useState<GapEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [fiscalYear, setFiscalYear] = useState('');
   const [status, setStatus] = useState('');
 
+  const isGapsMode = status === NO_BUDGET;
+
   const load = () => {
     setLoading(true);
     setError(null);
-    const params = new URLSearchParams();
-    if (fiscalYear) params.set('fiscalYear', fiscalYear);
-    if (status) params.set('status', status);
-    get(
-      `${remoteRoutes.budgets}?${params.toString()}`,
-      (data: Budget[]) => {
-        setBudgets(data);
+
+    if (isGapsMode) {
+      if (!fiscalYear) {
+        setGaps([]);
         setLoading(false);
-      },
-      (err: any, res: any) => {
-        const readableErr = res
-          ? `${res?.statusText}, ${res?.data?.message}`
-          : err?.message;
-        setError(readableErr ?? 'Failed to load budgets');
-        setLoading(false);
-      },
-    );
+        return;
+      }
+      get(
+        `${remoteRoutes.budgetGaps}?fiscalYear=${fiscalYear}`,
+        (data: GapEntry[]) => {
+          setGaps(data);
+          setLoading(false);
+        },
+        (err: any, res: any) => {
+          setError(res ? `${res?.statusText}, ${res?.data?.message}` : err?.message);
+          setLoading(false);
+        },
+      );
+    } else {
+      const params = new URLSearchParams();
+      if (fiscalYear) params.set('fiscalYear', fiscalYear);
+      if (status) params.set('status', status);
+      get(
+        `${remoteRoutes.budgets}?${params.toString()}`,
+        (data: Budget[]) => {
+          setBudgets(data);
+          setLoading(false);
+        },
+        (err: any, res: any) => {
+          setError(res ? `${res?.statusText}, ${res?.data?.message}` : err?.message);
+          setLoading(false);
+        },
+      );
+    }
   };
 
   useEffect(() => {
     load();
   }, [fiscalYear, status]);
-
-  const fiscalYears = useMemo(() => {
-    const years = [...new Set(budgets.map((b) => b.fiscalYear))].sort(
-      (a, b) => b - a,
-    );
-    return years;
-  }, [budgets]);
 
   return (
     <Container maxWidth="lg" sx={{ py: 3 }}>
@@ -112,7 +134,7 @@ export default function BudgetList() {
             onChange={(e) => setFiscalYear(e.target.value)}
           >
             <MenuItem value="">All years</MenuItem>
-            {fiscalYears.map((y) => (
+            {FISCAL_YEAR_OPTIONS.map((y) => (
               <MenuItem key={y} value={String(y)}>{y}</MenuItem>
             ))}
           </Select>
@@ -125,9 +147,16 @@ export default function BudgetList() {
             {(['DRAFT', 'SUBMITTED', 'APPROVED', 'CLOSED'] as BudgetStatus[]).map((s) => (
               <MenuItem key={s} value={s}>{s}</MenuItem>
             ))}
+            <MenuItem value={NO_BUDGET}>No Budget</MenuItem>
           </Select>
         </FormControl>
       </Stack>
+
+      {isGapsMode && !fiscalYear && (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          Select a fiscal year to see which locations have no budget.
+        </Alert>
+      )}
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
@@ -135,6 +164,51 @@ export default function BudgetList() {
         <Box display="flex" justifyContent="center" py={6}>
           <CircularProgress />
         </Box>
+      ) : isGapsMode ? (
+        <TableContainer component={Paper} elevation={1}>
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell>Location</TableCell>
+                <TableCell>Fiscal Year</TableCell>
+                <TableCell>Status</TableCell>
+                <TableCell />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {gaps.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4} align="center" sx={{ color: 'text.secondary', py: 4 }}>
+                    {fiscalYear
+                      ? 'All locations have a budget for this fiscal year.'
+                      : 'Select a fiscal year above.'}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                gaps.map((g) => (
+                  <TableRow key={g.groupId}>
+                    <TableCell>{g.groupName}</TableCell>
+                    <TableCell>{fiscalYear}</TableCell>
+                    <TableCell>
+                      <Chip label="No Budget" color="error" size="small" />
+                    </TableCell>
+                    <TableCell align="right">
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        onClick={() =>
+                          navigate(`${localRoutes.budgetNew}?groupId=${g.groupId}`)
+                        }
+                      >
+                        Create
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
       ) : (
         <TableContainer component={Paper} elevation={1}>
           <Table size="small">

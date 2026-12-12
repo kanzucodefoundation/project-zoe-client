@@ -227,6 +227,7 @@ export const remoteRoutes = {
 
   // Budgeting
   budgets: `${apiBaseUrl}/api/budgeting/budgets`,
+  budgetGaps: `${apiBaseUrl}/api/budgeting/budgets/gaps`,
   makerCheckerConfig: `${apiBaseUrl}/api/maker-checker/config`,
 
   // Requisitions
