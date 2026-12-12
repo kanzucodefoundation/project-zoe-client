@@ -65,6 +65,7 @@ interface HistoryEntry {
 interface LineItem {
   id: number;
   accountCode: string;
+  accountName: string | null;
   description: string;
   unitType: string;
   quantity?: number;
@@ -75,14 +76,26 @@ interface LineItem {
   sortOrder: number;
 }
 
+interface BudgetSection {
+  lineItems: LineItem[];
+  subtotal: number;
+}
+
 interface Budget {
   id: number;
   groupId: number;
+  groupName: string | null;
   fiscalYear: number;
   fiscalYearStartMonth: number;
   currency: string;
   status: BudgetStatus;
-  lineItems: LineItem[];
+  income: BudgetSection;
+  expenditure: {
+    operational: BudgetSection;
+    capitalExpenditure: BudgetSection;
+    total: number;
+  };
+  net: number;
 }
 
 const STATUS_COLORS: Record<BudgetStatus, 'default' | 'warning' | 'info' | 'success' | 'error'> = {
@@ -101,6 +114,52 @@ const fmt = (n: number, currency: string) =>
   new Intl.NumberFormat('en-UG', { style: 'currency', currency, maximumFractionDigits: 0 }).format(n);
 
 type ActionType = 'submit' | 'review' | 'approve' | 'reject' | 'return' | 'close';
+
+function LineItemTable({ items, currency }: { items: LineItem[]; currency: string }) {
+  return (
+    <TableContainer>
+      <Table size="small">
+        <TableHead>
+          <TableRow>
+            <TableCell>Account</TableCell>
+            <TableCell>Description</TableCell>
+            <TableCell>Unit Type</TableCell>
+            <TableCell align="right">Qty</TableCell>
+            <TableCell align="right">Unit Cost</TableCell>
+            <TableCell align="right">Budgeted Amount</TableCell>
+            <TableCell>Month</TableCell>
+            <TableCell>Assumptions</TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {items.map((li) => (
+            <TableRow key={li.id}>
+              <TableCell>
+                <Typography variant="body2" component="span">{li.accountCode}</Typography>
+                {li.accountName && (
+                  <Typography variant="caption" color="text.secondary" display="block">
+                    {li.accountName}
+                  </Typography>
+                )}
+              </TableCell>
+              <TableCell>{li.description}</TableCell>
+              <TableCell>{li.unitType}</TableCell>
+              <TableCell align="right">{li.quantity ?? '—'}</TableCell>
+              <TableCell align="right">
+                {li.unitCost != null ? fmt(li.unitCost, currency) : '—'}
+              </TableCell>
+              <TableCell align="right">{fmt(li.budgetedAmount, currency)}</TableCell>
+              <TableCell>
+                {li.expectedMonth ? MONTH_NAMES[li.expectedMonth] : '—'}
+              </TableCell>
+              <TableCell>{li.assumptions ?? '—'}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </TableContainer>
+  );
+}
 
 export default function BudgetDetail() {
   const navigate = useNavigate();
@@ -165,14 +224,14 @@ export default function BudgetDetail() {
         closeAction();
         loadAll();
       },
-      (err: any, res:any) => {
-        let readableErr
-        if(res){
-          readableErr = res?.statusText + ', '+ res?.data.message ;
-        }else{
+      (err: any, res: any) => {
+        let readableErr;
+        if (res) {
+          readableErr = res?.statusText + ', ' + res?.data.message;
+        } else {
           readableErr = err?.message;
         }
-        console.error(err); 
+        console.error(err);
         toast.error(readableErr ?? 'Action failed');
         setActing(false);
       },
@@ -195,7 +254,7 @@ export default function BudgetDetail() {
     );
   }
 
-  const totalBudgeted = budget.lineItems.reduce((s, li) => s + Number(li.budgetedAmount), 0);
+  const { income, expenditure, net, currency } = budget;
 
   return (
     <Container maxWidth="lg" sx={{ py: 3 }}>
@@ -225,11 +284,13 @@ export default function BudgetDetail() {
       {/* Header cards */}
       <Grid container spacing={2} mb={3}>
         {[
-          { label: 'Location (Group)', value: budget.groupId },
+          { label: 'Location', value: budget.groupName ?? budget.groupId },
           { label: 'Fiscal Year', value: budget.fiscalYear },
           { label: 'Start Month', value: MONTH_NAMES[budget.fiscalYearStartMonth] },
-          { label: 'Currency', value: budget.currency },
-          { label: 'Total Budgeted', value: fmt(totalBudgeted, budget.currency) },
+          { label: 'Currency', value: currency },
+          { label: 'Total Income', value: fmt(income.subtotal, currency) },
+          { label: 'Total Expenditure', value: fmt(expenditure.total, currency) },
+          { label: 'Net', value: fmt(net, currency) },
         ].map(({ label, value }) => (
           <Grid size={{ xs: 6, sm: 4, md: 2 }} key={label}>
             <Card variant="outlined">
@@ -288,7 +349,7 @@ export default function BudgetDetail() {
           </Typography>
           <Typography variant="body2" color="text.secondary" mb={2}>
             Operational Income:{' '}
-            <strong>{fmt(summary.operationalIncome, budget.currency)}</strong>
+            <strong>{fmt(summary.operationalIncome, currency)}</strong>
           </Typography>
           <Stack direction="row" spacing={2} flexWrap="wrap">
             {summary.buckets.map((b) => (
@@ -298,7 +359,7 @@ export default function BudgetDetail() {
                     {b.label} ({b.percentage}%)
                   </Typography>
                   <Typography variant="body2" fontWeight={600}>
-                    {fmt(b.amount, budget.currency)}
+                    {fmt(b.amount, currency)}
                   </Typography>
                 </CardContent>
               </Card>
@@ -307,50 +368,71 @@ export default function BudgetDetail() {
         </Paper>
       )}
 
-      {/* Line items */}
+      {/* Income */}
       <Paper sx={{ p: 2, mb: 3 }} elevation={1}>
-        <Typography variant="subtitle1" fontWeight={600} mb={2}>Line Items</Typography>
-        <TableContainer>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>Account</TableCell>
-                <TableCell>Description</TableCell>
-                <TableCell>Unit Type</TableCell>
-                <TableCell align="right">Qty</TableCell>
-                <TableCell align="right">Unit Cost</TableCell>
-                <TableCell align="right">Budgeted Amount</TableCell>
-                <TableCell>Month</TableCell>
-                <TableCell>Assumptions</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {budget.lineItems.map((li) => (
-                <TableRow key={li.id}>
-                  <TableCell>{li.accountCode}</TableCell>
-                  <TableCell>{li.description}</TableCell>
-                  <TableCell>{li.unitType}</TableCell>
-                  <TableCell align="right">{li.quantity ?? '—'}</TableCell>
-                  <TableCell align="right">
-                    {li.unitCost != null ? fmt(li.unitCost, budget.currency) : '—'}
-                  </TableCell>
-                  <TableCell align="right">{fmt(li.budgetedAmount, budget.currency)}</TableCell>
-                  <TableCell>
-                    {li.expectedMonth ? MONTH_NAMES[li.expectedMonth] : '—'}
-                  </TableCell>
-                  <TableCell>{li.assumptions ?? '—'}</TableCell>
-                </TableRow>
-              ))}
-              <TableRow>
-                <TableCell colSpan={5} align="right" sx={{ fontWeight: 600 }}>Total</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 600 }}>
-                  {fmt(totalBudgeted, budget.currency)}
-                </TableCell>
-                <TableCell colSpan={2} />
-              </TableRow>
-            </TableBody>
-          </Table>
-        </TableContainer>
+        <Typography variant="subtitle1" fontWeight={600} mb={2}>Income</Typography>
+        {income.lineItems.length === 0 ? (
+          <Typography variant="body2" color="text.secondary">No income line items.</Typography>
+        ) : (
+          <>
+            <LineItemTable items={income.lineItems} currency={currency} />
+            <Box display="flex" justifyContent="flex-end" mt={1} px={1}>
+              <Typography variant="body2" fontWeight={700}>
+                Total Income: {fmt(income.subtotal, currency)}
+              </Typography>
+            </Box>
+          </>
+        )}
+      </Paper>
+
+      {/* Expenditure */}
+      <Paper sx={{ p: 2, mb: 3 }} elevation={1}>
+        <Typography variant="subtitle1" fontWeight={600} mb={2}>Expenditure</Typography>
+
+        {/* Operational */}
+        {expenditure.operational.lineItems.length > 0 && (
+          <Box mb={3}>
+            <Typography variant="subtitle2" color="text.secondary" mb={1}>
+              Operational Expenses
+            </Typography>
+            <LineItemTable items={expenditure.operational.lineItems} currency={currency} />
+            <Box display="flex" justifyContent="flex-end" mt={1} px={1}>
+              <Typography variant="body2" fontWeight={600}>
+                Subtotal: {fmt(expenditure.operational.subtotal, currency)}
+              </Typography>
+            </Box>
+          </Box>
+        )}
+
+        {/* Capital Expenditure */}
+        {expenditure.capitalExpenditure.lineItems.length > 0 && (
+          <Box mb={2}>
+            <Typography variant="subtitle2" color="text.secondary" mb={1}>
+              Capital Expenditure
+            </Typography>
+            <LineItemTable items={expenditure.capitalExpenditure.lineItems} currency={currency} />
+            <Box display="flex" justifyContent="flex-end" mt={1} px={1}>
+              <Typography variant="body2" fontWeight={600}>
+                Subtotal: {fmt(expenditure.capitalExpenditure.subtotal, currency)}
+              </Typography>
+            </Box>
+          </Box>
+        )}
+
+        <Box display="flex" justifyContent="flex-end" px={1} pt={1} borderTop={1} borderColor="divider">
+          <Typography variant="body2" fontWeight={700}>
+            Total Expenditure: {fmt(expenditure.total, currency)}
+          </Typography>
+        </Box>
+      </Paper>
+
+      {/* Net */}
+      <Paper sx={{ p: 2, mb: 3 }} elevation={1}>
+        <Box display="flex" justifyContent="flex-end" px={1}>
+          <Typography variant="body1" fontWeight={700}>
+            Net (Income − Expenditure): {fmt(net, currency)}
+          </Typography>
+        </Box>
       </Paper>
 
       {/* Approval history */}

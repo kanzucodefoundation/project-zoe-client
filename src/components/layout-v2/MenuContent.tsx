@@ -21,6 +21,7 @@ import AccountTreeRoundedIcon from '@mui/icons-material/AccountTreeRounded';
 import RuleRoundedIcon from '@mui/icons-material/RuleRounded';
 import BarChartRoundedIcon from '@mui/icons-material/BarChartRounded';
 import AccountTreeIcon from '@mui/icons-material/AccountTree';
+import LeaderboardRoundedIcon from '@mui/icons-material/LeaderboardRounded';
 import RequestQuoteIcon from '@mui/icons-material/RequestQuote';
 import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
 import ChecklistRoundedIcon from '@mui/icons-material/ChecklistRounded';
@@ -180,6 +181,11 @@ const navItems: NavItem[] = [
       appPermissions.roleFinanceEdit,
     ],
     children: [
+      {
+        name: 'Finance Overview',
+        icon: <LeaderboardRoundedIcon />,
+        path: localRoutes.financeOverviewEntry,
+      },
       {
         name: 'Accounts',
         icon: <AccountBalanceRoundedIcon />,

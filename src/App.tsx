@@ -58,6 +58,8 @@ import RequisitionForm from './modules/finance/budget/RequisitionForm';
 import RequisitionDetail from './modules/finance/budget/RequisitionDetail';
 import AccountabilityList from './modules/finance/budget/AccountabilityList';
 import AccountabilityDetail from './modules/finance/budget/AccountabilityDetail';
+import FinanceOverview from './modules/finance/budget/FinanceOverview';
+import FinanceOverviewEntry from './modules/finance/budget/FinanceOverviewEntry';
 import TaskQueue from './modules/tasks/TaskQueue';
 import MyTasks from './modules/tasks/MyTasks';
 import AssignTasks from './modules/tasks/AssignTasks';
@@ -435,6 +437,21 @@ function App() {
             <Route
               path={localRoutes.accountabilityDetail}
               element={renderProtectedElement(<AccountabilityDetail />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
+            {/* Finance Overview */}
+            <Route
+              path="/finance/overview"
+              element={renderProtectedElement(<FinanceOverviewEntry />, [
+                appPermissions.roleFinanceView,
+                appPermissions.roleFinanceEdit,
+              ])}
+            />
+            <Route
+              path="/finance/overview/:groupId"
+              element={renderProtectedElement(<FinanceOverview />, [
                 appPermissions.roleFinanceView,
                 appPermissions.roleFinanceEdit,
               ])}
