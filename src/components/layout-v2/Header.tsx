@@ -11,13 +11,15 @@ import Divider from '@mui/material/Divider';
 import Typography from '@mui/material/Typography';
 import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
 import LocationOnRoundedIcon from '@mui/icons-material/LocationOnRounded';
+import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
 import NavbarBreadcrumbs from './NavbarBreadcrumbs';
 import ColorModeIconDropdown from './ColorModeIconDropdown';
 import { useSelector, useDispatch } from 'react-redux';
 import type { RootState } from '../../data/store';
 import { logout } from '../../data/coreSlice';
 import { get } from '../../utils/ajax';
-import { remoteRoutes } from '../../data/constants';
+import { remoteRoutes, localRoutes } from '../../data/constants';
+import { useNavigate } from 'react-router-dom';
 import NotificationBell from '../../modules/notifications/NotificationBell';
 import { useAuthToken } from '../../hooks/useAuthToken';
 import { useNotificationSocket } from '../../data/useNotificationSocket';
@@ -30,6 +32,7 @@ interface LocationGroup {
 
 export default function Header() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const { user } = useSelector((state: RootState) => state.core);
   const token = useAuthToken();
   useNotificationSocket(token);
@@ -155,6 +158,13 @@ export default function Header() {
                 </MenuItem>
               )}
               {userLocations.length > 0 && <Divider />}
+              <MenuItem onClick={() => { handleProfileMenuClose(); navigate(localRoutes.profile); }}>
+                <ListItemIcon>
+                  <PersonOutlineRoundedIcon fontSize="small" />
+                </ListItemIcon>
+                Profile
+              </MenuItem>
+              <Divider />
               <MenuItem onClick={handleLogout}>
                 <ListItemIcon>
                   <LogoutRoundedIcon fontSize="small" />
