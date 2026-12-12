@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Alert,
@@ -19,38 +19,41 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  TextField,
   Typography,
 } from '@mui/material';
 import { Add as AddIcon } from '@mui/icons-material';
 import { get } from '../../../utils/ajax';
 import { remoteRoutes, localRoutes } from '../../../data/constants';
 
-type BudgetStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'ACTIVE' | 'CLOSED';
+type BudgetStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'CLOSED';
 
 interface Budget {
   id: number;
   groupId: number;
+  groupName: string | null;
   fiscalYear: number;
   fiscalYearStartMonth: number;
   currency: string;
   status: BudgetStatus;
 }
 
-const STATUS_COLORS: Record<BudgetStatus, 'default' | 'warning' | 'info' | 'success' | 'error'> = {
+const STATUS_COLORS: Record<BudgetStatus, 'default' | 'warning' | 'info' | 'error'> = {
   DRAFT: 'default',
   SUBMITTED: 'warning',
   APPROVED: 'info',
-  ACTIVE: 'success',
   CLOSED: 'error',
 };
+
+const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
 
 export default function BudgetList() {
   const navigate = useNavigate();
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [groupId, setGroupId] = useState('');
   const [fiscalYear, setFiscalYear] = useState('');
   const [status, setStatus] = useState('');
 
@@ -58,7 +61,6 @@ export default function BudgetList() {
     setLoading(true);
     setError(null);
     const params = new URLSearchParams();
-    if (groupId) params.set('groupId', groupId);
     if (fiscalYear) params.set('fiscalYear', fiscalYear);
     if (status) params.set('status', status);
     get(
@@ -68,14 +70,10 @@ export default function BudgetList() {
         setLoading(false);
       },
       (err: any, res: any) => {
-        let readableErr
-        if (res) {
-          readableErr = res?.statusText + ', ' + res?.data.message;
-        } else {
-          readableErr = err?.message;
-        }
-        console.error(err?.message);
-        setError(readableErr ?? err?.message ?? 'Failed to load budgets');
+        const readableErr = res
+          ? `${res?.statusText}, ${res?.data?.message}`
+          : err?.message;
+        setError(readableErr ?? 'Failed to load budgets');
         setLoading(false);
       },
     );
@@ -83,7 +81,14 @@ export default function BudgetList() {
 
   useEffect(() => {
     load();
-  }, [groupId, fiscalYear, status]);
+  }, [fiscalYear, status]);
+
+  const fiscalYears = useMemo(() => {
+    const years = [...new Set(budgets.map((b) => b.fiscalYear))].sort(
+      (a, b) => b - a,
+    );
+    return years;
+  }, [budgets]);
 
   return (
     <Container maxWidth="lg" sx={{ py: 3 }}>
@@ -99,27 +104,25 @@ export default function BudgetList() {
       </Stack>
 
       <Stack direction="row" spacing={2} mb={3} flexWrap="wrap" useFlexGap>
-        <TextField
-          label="Location ID"
-          size="small"
-          value={groupId}
-          onChange={(e) => setGroupId(e.target.value)}
-          type="number"
-          sx={{ width: { xs: '100%', sm: 160 } }}
-        />
-        <TextField
-          label="Fiscal Year"
-          size="small"
-          value={fiscalYear}
-          onChange={(e) => setFiscalYear(e.target.value)}
-          type="number"
-          sx={{ width: { xs: '100%', sm: 140 } }}
-        />
+        <FormControl size="small" sx={{ width: { xs: '100%', sm: 160 } }}>
+          <InputLabel>Fiscal Year</InputLabel>
+          <Select
+            value={fiscalYear}
+            label="Fiscal Year"
+            onChange={(e) => setFiscalYear(e.target.value)}
+          >
+            <MenuItem value="">All years</MenuItem>
+            {fiscalYears.map((y) => (
+              <MenuItem key={y} value={String(y)}>{y}</MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+
         <FormControl size="small" sx={{ width: { xs: '100%', sm: 160 } }}>
           <InputLabel>Status</InputLabel>
           <Select value={status} label="Status" onChange={(e) => setStatus(e.target.value)}>
             <MenuItem value="">All</MenuItem>
-            {(['DRAFT', 'SUBMITTED', 'APPROVED', 'ACTIVE', 'CLOSED'] as BudgetStatus[]).map((s) => (
+            {(['DRAFT', 'SUBMITTED', 'APPROVED', 'CLOSED'] as BudgetStatus[]).map((s) => (
               <MenuItem key={s} value={s}>{s}</MenuItem>
             ))}
           </Select>
@@ -137,10 +140,9 @@ export default function BudgetList() {
           <Table size="small">
             <TableHead>
               <TableRow>
-                <TableCell>ID</TableCell>
-                <TableCell>Location (Group)</TableCell>
+                <TableCell>Location</TableCell>
                 <TableCell>Fiscal Year</TableCell>
-                <TableCell>Start Month</TableCell>
+                <TableCell>Starts</TableCell>
                 <TableCell>Currency</TableCell>
                 <TableCell>Status</TableCell>
               </TableRow>
@@ -148,7 +150,7 @@ export default function BudgetList() {
             <TableBody>
               {budgets.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} align="center" sx={{ color: 'text.secondary', py: 4 }}>
+                  <TableCell colSpan={5} align="center" sx={{ color: 'text.secondary', py: 4 }}>
                     No budgets found.
                   </TableCell>
                 </TableRow>
@@ -160,15 +162,14 @@ export default function BudgetList() {
                     sx={{ cursor: 'pointer' }}
                     onClick={() => navigate(`/finance/budgets/${b.id}`)}
                   >
-                    <TableCell>{b.id}</TableCell>
-                    <TableCell>{b.groupId}</TableCell>
+                    <TableCell>{b.groupName ?? `Group ${b.groupId}`}</TableCell>
                     <TableCell>{b.fiscalYear}</TableCell>
-                    <TableCell>{b.fiscalYearStartMonth}</TableCell>
+                    <TableCell>{MONTH_NAMES[b.fiscalYearStartMonth - 1]}</TableCell>
                     <TableCell>{b.currency}</TableCell>
                     <TableCell>
                       <Chip
                         label={b.status}
-                        color={STATUS_COLORS[b.status]}
+                        color={STATUS_COLORS[b.status] ?? 'default'}
                         size="small"
                       />
                     </TableCell>
