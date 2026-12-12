@@ -70,29 +70,6 @@ const navItems: NavItem[] = [
     requiredRoles: [appPermissions.roleGroupView, appPermissions.roleGroupEdit],
   },
   {
-    name: 'Reports',
-    icon: <AssessmentRoundedIcon />,
-    path: localRoutes.reports,
-    requiredRoles: [appPermissions.roleReportView],
-    children: [
-      {
-        name: 'Reports',
-        icon: <AssessmentRoundedIcon />,
-        path: localRoutes.reports,
-      },
-      {
-        name: 'Retention Report',
-        icon: <TrendingUpRoundedIcon />,
-        path: localRoutes.retentionReport,
-      },
-    ],
-  },
-  {
-    name: 'Notifications',
-    icon: <SmsRoundedIcon />,
-    path: localRoutes.notificationMessages,
-  },
-  {
     name: 'Attendance',
     icon: <HowToRegRoundedIcon />,
     path: localRoutes.attendance,
@@ -139,40 +116,6 @@ const navItems: NavItem[] = [
     ],
   },
   {
-    name: 'Admin',
-    icon: <SettingsRoundedIcon />,
-    path: localRoutes.settings,
-    requiredRoles: [appPermissions.roleUserView, appPermissions.roleUserEdit],
-    children: [
-      {
-        name: 'Manage Users',
-        icon: <PeopleRoundedIcon />,
-        path: localRoutes.users,
-      },
-      {
-        name: 'Manage Reports',
-        icon: <AssessmentRoundedIcon />,
-        path: localRoutes.reportConfiguration,
-      },
-      {
-        name: 'Manage Notifications',
-        icon: <SmsRoundedIcon />,
-        path: localRoutes.notifications,
-      },
-      // { name: 'Group Categories', icon: <GroupRoundedIcon />, path: localRoutes.groupsCategories },
-      // { name: 'Settings', icon: <SettingsRoundedIcon />, path: localRoutes.settings },
-    ],
-  },
-  {
-    name: 'Integrations',
-    icon: <IntegrationInstructionsRoundedIcon />,
-    path: localRoutes.integrations,
-    requiredRoles: [
-      appPermissions.roleIntegrationsView,
-      appPermissions.roleIntegrationsEdit,
-    ],
-  },
-  {
     name: 'Finance',
     icon: <AccountBalanceRoundedIcon />,
     path: localRoutes.financialAccounts,
@@ -192,31 +135,6 @@ const navItems: NavItem[] = [
         path: localRoutes.financialAccounts,
       },
       {
-        name: 'Import Transactions',
-        icon: <UploadFileRoundedIcon />,
-        path: localRoutes.financialImport,
-      },
-      {
-        name: 'Reconciliation',
-        icon: <CompareArrowsRoundedIcon />,
-        path: localRoutes.financialReconciliation,
-      },
-      {
-        name: 'Distributions',
-        icon: <AccountTreeRoundedIcon />,
-        path: localRoutes.financialDistributions,
-      },
-      {
-        name: 'Category Rules',
-        icon: <RuleRoundedIcon />,
-        path: localRoutes.financialCategoryRules,
-      },
-      {
-        name: 'Reports',
-        icon: <BarChartRoundedIcon />,
-        path: localRoutes.financialReports,
-      },
-      {
         name: 'Budgets',
         icon: <RequestQuoteIcon />,
         path: localRoutes.budgets,
@@ -232,6 +150,26 @@ const navItems: NavItem[] = [
         path: localRoutes.accountabilities,
       },
       {
+        name: 'Reconciliation',
+        icon: <CompareArrowsRoundedIcon />,
+        path: localRoutes.financialReconciliation,
+      },
+      {
+        name: 'Distributions',
+        icon: <AccountTreeRoundedIcon />,
+        path: localRoutes.financialDistributions,
+      },
+      {
+        name: 'Import Transactions',
+        icon: <UploadFileRoundedIcon />,
+        path: localRoutes.financialImport,
+      },
+      {
+        name: 'Category Rules',
+        icon: <RuleRoundedIcon />,
+        path: localRoutes.financialCategoryRules,
+      },
+      {
         name: 'Chart of Accounts',
         icon: <AccountTreeIcon />,
         path: localRoutes.chartOfAccounts,
@@ -239,10 +177,69 @@ const navItems: NavItem[] = [
     ],
   },
   {
-    name: 'Approval Chains',
-    icon: <ManageAccountsIcon />,
-    path: localRoutes.makerCheckerConfig,
-    requiredRoles: [appPermissions.roleUserView, appPermissions.roleUserEdit],
+    name: 'Reports',
+    icon: <AssessmentRoundedIcon />,
+    path: localRoutes.reports,
+    requiredRoles: [
+      appPermissions.roleReportView,
+      appPermissions.roleFinanceView,
+      appPermissions.roleFinanceEdit,
+    ],
+    children: [
+      {
+        name: 'Ministry Reports',
+        icon: <AssessmentRoundedIcon />,
+        path: localRoutes.reports,
+      },
+      {
+        name: 'Retention Report',
+        icon: <TrendingUpRoundedIcon />,
+        path: localRoutes.retentionReport,
+      },
+      {
+        name: 'Financial Reports',
+        icon: <BarChartRoundedIcon />,
+        path: localRoutes.financialReports,
+      },
+    ],
+  },
+  {
+    name: 'Settings',
+    icon: <SettingsRoundedIcon />,
+    path: localRoutes.settings,
+    requiredRoles: [
+      appPermissions.roleUserView,
+      appPermissions.roleUserEdit,
+      appPermissions.roleIntegrationsView,
+      appPermissions.roleIntegrationsEdit,
+    ],
+    children: [
+      {
+        name: 'Users',
+        icon: <PeopleRoundedIcon />,
+        path: localRoutes.users,
+      },
+      {
+        name: 'Finance Approval Rules',
+        icon: <ManageAccountsIcon />,
+        path: localRoutes.makerCheckerConfig,
+      },
+      {
+        name: 'Report Templates',
+        icon: <AssessmentRoundedIcon />,
+        path: localRoutes.reportConfiguration,
+      },
+      {
+        name: 'Notifications',
+        icon: <SmsRoundedIcon />,
+        path: localRoutes.notifications,
+      },
+      {
+        name: 'Integrations',
+        icon: <IntegrationInstructionsRoundedIcon />,
+        path: localRoutes.integrations,
+      },
+    ],
   },
 ];
 
