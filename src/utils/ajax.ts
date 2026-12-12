@@ -118,6 +118,31 @@ export const extractErrorMessageFromData = (data: any = {}) => {
   return undefined;
 };
 
+export const serverMessage = (err: unknown, fallback: string): string => {
+  const extracted = extractErrorMessageFromData(
+    err ? getErrorData(err as AxiosError) : {},
+  );
+  return firstString(extracted) || fallback;
+};
+
+const firstString = (value: unknown): string => {
+  if (typeof value === 'string') return value.trim();
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      const found = firstString(entry);
+      if (found) return found;
+    }
+    return '';
+  }
+  if (value && typeof value === 'object') {
+    for (const entry of Object.values(value)) {
+      const found = firstString(entry);
+      if (found) return found;
+    }
+  }
+  return '';
+};
+
 export const handleError = (err: AxiosError, _res?: AxiosResponse) => {
   const defaultMessage = 'Invalid request, please contact admin';
   const errorData = getErrorData(err);
