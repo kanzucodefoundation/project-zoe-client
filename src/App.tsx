@@ -34,6 +34,7 @@ import UpdatePasswordConfirmation from './modules/login/UpdatePasswordConfirmati
 import Dashboard from './modules/dashboard/Dashboard';
 import Contacts from './modules/contacts/Contacts';
 import ContactDetail from './modules/contacts/ContactDetail';
+import MyProfile from './modules/contacts/MyProfile';
 import Reports from './modules/reports/Reports';
 import ReportSubmissionForm from './modules/reports/ReportSubmissionForm';
 import UserManagement from './modules/admin/users/UserManagement';
@@ -191,6 +192,7 @@ function App() {
                 appPermissions.roleCrmEdit,
               ])}
             />
+            <Route path={localRoutes.profile} element={<MyProfile />} />
             <Route
               path={localRoutes.reports}
               element={renderProtectedElement(<Reports />, [
