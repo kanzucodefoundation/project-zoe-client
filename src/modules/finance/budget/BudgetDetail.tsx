@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import {
   Alert,
   Box,
@@ -38,7 +39,9 @@ import {
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
 import { get, post } from '../../../utils/ajax';
-import { remoteRoutes, localRoutes } from '../../../data/constants';
+import { remoteRoutes, localRoutes, appPermissions } from '../../../data/constants';
+import { hasAnyCapability } from '../../../utils/permissions';
+import type { RootState } from '../../../data/store';
 
 type BudgetStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'CLOSED';
 
@@ -164,6 +167,12 @@ function LineItemTable({ items, currency }: { items: LineItem[]; currency: strin
 export default function BudgetDetail() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
+  const { user } = useSelector((state: RootState) => state.core);
+  const canEdit = hasAnyCapability(user, [
+    appPermissions.roleFinanceView,
+    appPermissions.roleFinanceEdit,
+    appPermissions.roleBudgetEdit,
+  ]);
 
   const [budget, setBudget] = useState<Budget | null>(null);
   const [summary, setSummary] = useState<AllocationSummary | null>(null);
@@ -271,7 +280,7 @@ export default function BudgetDetail() {
           size="small"
           sx={{ ml: 1 }}
         />
-        {budget.status === 'DRAFT' && (
+        {budget.status === 'DRAFT' && canEdit && (
           <IconButton
             size="small"
             onClick={() => navigate(`/finance/budgets/${budget.id}/edit`)}
@@ -307,7 +316,7 @@ export default function BudgetDetail() {
       <Paper sx={{ p: 2, mb: 3 }} elevation={1}>
         <Typography variant="subtitle2" fontWeight={600} mb={1}>Actions</Typography>
         <Stack direction="row" spacing={1} flexWrap="wrap">
-          {budget.status === 'DRAFT' && (
+          {budget.status === 'DRAFT' && canEdit && (
             <Button
               size="small"
               variant="contained"
