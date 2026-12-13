@@ -21,7 +21,8 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import { Add as AddIcon } from '@mui/icons-material';
+import { Add as AddIcon, Upload as UploadIcon } from '@mui/icons-material';
+import BudgetUploadModal from './BudgetUploadModal';
 import { get } from '../../../utils/ajax';
 import { remoteRoutes, localRoutes } from '../../../data/constants';
 
@@ -66,6 +67,7 @@ export default function BudgetList() {
   const [error, setError] = useState<string | null>(null);
   const [fiscalYear, setFiscalYear] = useState('');
   const [status, setStatus] = useState('');
+  const [uploadOpen, setUploadOpen] = useState(false);
 
   const isGapsMode = status === NO_BUDGET;
 
@@ -116,14 +118,29 @@ export default function BudgetList() {
     <Container maxWidth="lg" sx={{ py: 3 }}>
       <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
         <Typography variant="h5" fontWeight={600}>Budgets</Typography>
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          onClick={() => navigate(localRoutes.budgetNew)}
-        >
-          New Budget
-        </Button>
+        <Stack direction="row" spacing={1}>
+          <Button
+            variant="outlined"
+            startIcon={<UploadIcon />}
+            onClick={() => setUploadOpen(true)}
+          >
+            Upload from Sheet
+          </Button>
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={() => navigate(localRoutes.budgetNew)}
+          >
+            New Budget
+          </Button>
+        </Stack>
       </Stack>
+
+      <BudgetUploadModal
+        open={uploadOpen}
+        onClose={() => setUploadOpen(false)}
+        onCreated={load}
+      />
 
       <Stack direction="row" spacing={2} mb={3} flexWrap="wrap" useFlexGap>
         <FormControl size="small" sx={{ width: { xs: '100%', sm: 160 } }}>
