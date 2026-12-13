@@ -122,57 +122,84 @@ const navItems: NavItem[] = [
     requiredRoles: [
       appPermissions.roleFinanceView,
       appPermissions.roleFinanceEdit,
+      appPermissions.roleBudgetView,
+      appPermissions.roleBudgetEdit,
     ],
     children: [
       {
         name: 'Finance Overview',
         icon: <LeaderboardRoundedIcon />,
         path: localRoutes.financeOverviewEntry,
+        requiredRoles: [appPermissions.roleFinanceView, appPermissions.roleFinanceEdit],
       },
       {
         name: 'Accounts',
         icon: <AccountBalanceRoundedIcon />,
         path: localRoutes.financialAccounts,
+        requiredRoles: [appPermissions.roleFinanceView, appPermissions.roleFinanceEdit],
       },
       {
         name: 'Budgets',
         icon: <RequestQuoteIcon />,
         path: localRoutes.budgets,
+        requiredRoles: [
+          appPermissions.roleFinanceView,
+          appPermissions.roleFinanceEdit,
+          appPermissions.roleBudgetView,
+          appPermissions.roleBudgetEdit,
+        ],
       },
       {
         name: 'Requisitions',
         icon: <AssignmentIndRoundedIcon />,
         path: localRoutes.requisitions,
+        requiredRoles: [
+          appPermissions.roleFinanceView,
+          appPermissions.roleFinanceEdit,
+          appPermissions.roleBudgetView,
+          appPermissions.roleBudgetEdit,
+        ],
       },
       {
         name: 'Accountability',
         icon: <AssignmentTurnedInRoundedIcon />,
         path: localRoutes.accountabilities,
+        requiredRoles: [
+          appPermissions.roleFinanceView,
+          appPermissions.roleFinanceEdit,
+          appPermissions.roleBudgetView,
+          appPermissions.roleBudgetEdit,
+        ],
       },
       {
         name: 'Reconciliation',
         icon: <CompareArrowsRoundedIcon />,
         path: localRoutes.financialReconciliation,
+        requiredRoles: [appPermissions.roleFinanceView, appPermissions.roleFinanceEdit],
       },
       {
         name: 'Distributions',
         icon: <AccountTreeRoundedIcon />,
         path: localRoutes.financialDistributions,
+        requiredRoles: [appPermissions.roleFinanceView, appPermissions.roleFinanceEdit],
       },
       {
         name: 'Import Transactions',
         icon: <UploadFileRoundedIcon />,
         path: localRoutes.financialImport,
+        requiredRoles: [appPermissions.roleFinanceView, appPermissions.roleFinanceEdit],
       },
       {
         name: 'Category Rules',
         icon: <RuleRoundedIcon />,
         path: localRoutes.financialCategoryRules,
+        requiredRoles: [appPermissions.roleFinanceView, appPermissions.roleFinanceEdit],
       },
       {
         name: 'Chart of Accounts',
         icon: <AccountTreeIcon />,
         path: localRoutes.chartOfAccounts,
+        requiredRoles: [appPermissions.roleFinanceView, appPermissions.roleFinanceEdit],
       },
     ],
   },
@@ -320,6 +347,12 @@ export default function MenuContent({ onNavigate }: MenuContentProps) {
     const isNested = level > 0;
 
     if (item.children) {
+      const visibleChildren = item.children.filter((child) =>
+        hasAnyCapability(user, child.requiredRoles),
+      );
+
+      if (visibleChildren.length === 0) return null;
+
       const isOpen =
         expandedMenu === item.name || activeParentName === item.name;
 
@@ -366,7 +399,7 @@ export default function MenuContent({ onNavigate }: MenuContentProps) {
           </ListItem>
           <Collapse in={isOpen} timeout="auto" unmountOnExit>
             <List component="div" disablePadding>
-              {item.children.map((child) => renderNavItem(child, level + 1))}
+              {visibleChildren.map((child) => renderNavItem(child, level + 1))}
             </List>
           </Collapse>
         </div>

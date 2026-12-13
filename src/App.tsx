@@ -362,6 +362,8 @@ function App() {
               element={renderProtectedElement(<BudgetList />, [
                 appPermissions.roleFinanceView,
                 appPermissions.roleFinanceEdit,
+                appPermissions.roleBudgetView,
+                appPermissions.roleBudgetEdit,
               ])}
             />
             <Route
@@ -369,6 +371,7 @@ function App() {
               element={renderProtectedElement(<BudgetForm />, [
                 appPermissions.roleFinanceView,
                 appPermissions.roleFinanceEdit,
+                appPermissions.roleBudgetEdit,
               ])}
             />
             <Route
@@ -376,6 +379,7 @@ function App() {
               element={renderProtectedElement(<BudgetForm />, [
                 appPermissions.roleFinanceView,
                 appPermissions.roleFinanceEdit,
+                appPermissions.roleBudgetEdit,
               ])}
             />
             <Route
@@ -383,6 +387,8 @@ function App() {
               element={renderProtectedElement(<BudgetDetail />, [
                 appPermissions.roleFinanceView,
                 appPermissions.roleFinanceEdit,
+                appPermissions.roleBudgetView,
+                appPermissions.roleBudgetEdit,
               ])}
             />
             <Route
@@ -398,6 +404,8 @@ function App() {
               element={renderProtectedElement(<RequisitionList />, [
                 appPermissions.roleFinanceView,
                 appPermissions.roleFinanceEdit,
+                appPermissions.roleBudgetView,
+                appPermissions.roleBudgetEdit,
               ])}
             />
             <Route
@@ -405,6 +413,7 @@ function App() {
               element={renderProtectedElement(<RequisitionForm />, [
                 appPermissions.roleFinanceView,
                 appPermissions.roleFinanceEdit,
+                appPermissions.roleBudgetEdit,
               ])}
             />
             <Route
@@ -412,6 +421,7 @@ function App() {
               element={renderProtectedElement(<RequisitionForm />, [
                 appPermissions.roleFinanceView,
                 appPermissions.roleFinanceEdit,
+                appPermissions.roleBudgetEdit,
               ])}
             />
             <Route
@@ -419,6 +429,8 @@ function App() {
               element={renderProtectedElement(<RequisitionDetail />, [
                 appPermissions.roleFinanceView,
                 appPermissions.roleFinanceEdit,
+                appPermissions.roleBudgetView,
+                appPermissions.roleBudgetEdit,
               ])}
             />
             {/* Accountabilities */}
@@ -427,6 +439,8 @@ function App() {
               element={renderProtectedElement(<AccountabilityList />, [
                 appPermissions.roleFinanceView,
                 appPermissions.roleFinanceEdit,
+                appPermissions.roleBudgetView,
+                appPermissions.roleBudgetEdit,
               ])}
             />
             <Route
@@ -434,6 +448,7 @@ function App() {
               element={renderProtectedElement(<AccountabilityDetail />, [
                 appPermissions.roleFinanceView,
                 appPermissions.roleFinanceEdit,
+                appPermissions.roleBudgetEdit,
               ])}
             />
             <Route
@@ -441,6 +456,8 @@ function App() {
               element={renderProtectedElement(<AccountabilityDetail />, [
                 appPermissions.roleFinanceView,
                 appPermissions.roleFinanceEdit,
+                appPermissions.roleBudgetView,
+                appPermissions.roleBudgetEdit,
               ])}
             />
             {/* Finance Overview */}

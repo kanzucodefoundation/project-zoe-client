@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import {
   Alert,
   Box,
@@ -24,7 +25,9 @@ import {
 import { Add as AddIcon, Upload as UploadIcon } from '@mui/icons-material';
 import BudgetUploadModal from './BudgetUploadModal';
 import { get } from '../../../utils/ajax';
-import { remoteRoutes, localRoutes } from '../../../data/constants';
+import { remoteRoutes, localRoutes, appPermissions } from '../../../data/constants';
+import { hasAnyCapability } from '../../../utils/permissions';
+import type { RootState } from '../../../data/store';
 
 type BudgetStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'CLOSED';
 const NO_BUDGET = 'NO_BUDGET';
@@ -61,6 +64,12 @@ const FISCAL_YEAR_OPTIONS = [currentYear - 1, currentYear, currentYear + 1];
 
 export default function BudgetList() {
   const navigate = useNavigate();
+  const { user } = useSelector((state: RootState) => state.core);
+  const canEdit = hasAnyCapability(user, [
+    appPermissions.roleFinanceView,
+    appPermissions.roleFinanceEdit,
+    appPermissions.roleBudgetEdit,
+  ]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [gaps, setGaps] = useState<GapEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -118,22 +127,24 @@ export default function BudgetList() {
     <Container maxWidth="lg" sx={{ py: 3 }}>
       <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
         <Typography variant="h5" fontWeight={600}>Budgets</Typography>
-        <Stack direction="row" spacing={1}>
-          <Button
-            variant="outlined"
-            startIcon={<UploadIcon />}
-            onClick={() => setUploadOpen(true)}
-          >
-            Upload from Sheet
-          </Button>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={() => navigate(localRoutes.budgetNew)}
-          >
-            New Budget
-          </Button>
-        </Stack>
+        {canEdit && (
+          <Stack direction="row" spacing={1}>
+            <Button
+              variant="outlined"
+              startIcon={<UploadIcon />}
+              onClick={() => setUploadOpen(true)}
+            >
+              Upload from Sheet
+            </Button>
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={() => navigate(localRoutes.budgetNew)}
+            >
+              New Budget
+            </Button>
+          </Stack>
+        )}
       </Stack>
 
       <BudgetUploadModal
@@ -210,15 +221,17 @@ export default function BudgetList() {
                       <Chip label="No Budget" color="error" size="small" />
                     </TableCell>
                     <TableCell align="right">
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        onClick={() =>
-                          navigate(`${localRoutes.budgetNew}?groupId=${g.groupId}`)
-                        }
-                      >
-                        Create
-                      </Button>
+                      {canEdit && (
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          onClick={() =>
+                            navigate(`${localRoutes.budgetNew}?groupId=${g.groupId}`)
+                          }
+                        >
+                          Create
+                        </Button>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))
