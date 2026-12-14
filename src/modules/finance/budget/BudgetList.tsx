@@ -21,6 +21,8 @@ import {
   TableHead,
   TableRow,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import { Add as AddIcon, Upload as UploadIcon } from '@mui/icons-material';
 import BudgetUploadModal from './BudgetUploadModal';
@@ -64,6 +66,8 @@ const FISCAL_YEAR_OPTIONS = [currentYear - 1, currentYear, currentYear + 1];
 
 export default function BudgetList() {
   const navigate = useNavigate();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const { user } = useSelector((state: RootState) => state.core);
   const canEdit = hasAnyCapability(user, [
     appPermissions.roleFinanceView,
@@ -124,11 +128,17 @@ export default function BudgetList() {
   }, [fiscalYear, status]);
 
   return (
-    <Container maxWidth="lg" sx={{ py: 3 }}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
+    <Container maxWidth="lg" sx={{ py: { xs: 2, sm: 3 }, px: { xs: 1.5, sm: 3 } }}>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        justifyContent="space-between"
+        alignItems={{ xs: 'stretch', sm: 'center' }}
+        spacing={{ xs: 1.5, sm: 0 }}
+        mb={2}
+      >
         <Typography variant="h5" fontWeight={600}>Budgets</Typography>
         {canEdit && (
-          <Stack direction="row" spacing={1}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
             <Button
               variant="outlined"
               startIcon={<UploadIcon />}
@@ -153,7 +163,13 @@ export default function BudgetList() {
         onCreated={load}
       />
 
-      <Stack direction="row" spacing={2} mb={3} flexWrap="wrap" useFlexGap>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={2}
+        mb={3}
+        flexWrap="wrap"
+        useFlexGap
+      >
         <FormControl size="small" sx={{ width: { xs: '100%', sm: 160 } }}>
           <InputLabel>Fiscal Year</InputLabel>
           <Select
@@ -192,6 +208,39 @@ export default function BudgetList() {
         <Box display="flex" justifyContent="center" py={6}>
           <CircularProgress />
         </Box>
+      ) : isGapsMode && isMobile ? (
+        <Stack spacing={1.5}>
+          {gaps.length === 0 ? (
+            <Typography color="text.secondary" align="center" py={4}>
+              {fiscalYear
+                ? 'All locations have a budget for this fiscal year.'
+                : 'Select a fiscal year above.'}
+            </Typography>
+          ) : (
+            gaps.map((g) => (
+              <Paper key={g.groupId} elevation={1} sx={{ p: 2 }}>
+                <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+                  <Box minWidth={0}>
+                    <Typography fontWeight={600} noWrap>{g.groupName}</Typography>
+                    <Typography variant="body2" color="text.secondary">FY {fiscalYear}</Typography>
+                  </Box>
+                  <Chip label="No Budget" color="error" size="small" />
+                </Stack>
+                {canEdit && (
+                  <Button
+                    fullWidth
+                    size="small"
+                    variant="outlined"
+                    sx={{ mt: 1.5 }}
+                    onClick={() => navigate(`${localRoutes.budgetNew}?groupId=${g.groupId}`)}
+                  >
+                    Create
+                  </Button>
+                )}
+              </Paper>
+            ))
+          )}
+        </Stack>
       ) : isGapsMode ? (
         <TableContainer component={Paper} elevation={1}>
           <Table size="small">
@@ -239,6 +288,37 @@ export default function BudgetList() {
             </TableBody>
           </Table>
         </TableContainer>
+      ) : isMobile ? (
+        <Stack spacing={1.5}>
+          {budgets.length === 0 ? (
+            <Typography color="text.secondary" align="center" py={4}>
+              No budgets found.
+            </Typography>
+          ) : (
+            budgets.map((b) => (
+              <Paper
+                key={b.id}
+                elevation={1}
+                sx={{ p: 2, cursor: 'pointer' }}
+                onClick={() => navigate(`/finance/budgets/${b.id}`)}
+              >
+                <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
+                  <Typography fontWeight={600} sx={{ minWidth: 0, wordBreak: 'break-word' }}>
+                    {b.groupName ?? `Group ${b.groupId}`}
+                  </Typography>
+                  <Chip
+                    label={b.status}
+                    color={STATUS_COLORS[b.status] ?? 'default'}
+                    size="small"
+                  />
+                </Stack>
+                <Typography variant="body2" color="text.secondary" mt={0.5}>
+                  FY {b.fiscalYear} · Starts {MONTH_NAMES[b.fiscalYearStartMonth - 1]} · {b.currency}
+                </Typography>
+              </Paper>
+            ))
+          )}
+        </Stack>
       ) : (
         <TableContainer component={Paper} elevation={1}>
           <Table size="small">

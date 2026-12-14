@@ -29,6 +29,8 @@ import {
   TableRow,
   TextField,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import {
   ArrowBack as BackIcon,
@@ -103,6 +105,8 @@ type ActionType = 'submit' | 'review' | 'approve' | 'reject' | 'return' | 'disbu
 
 export default function RequisitionDetail() {
   const navigate = useNavigate();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const { id } = useParams<{ id: string }>();
 
   const [requisition, setRequisition] = useState<FundRequisition | null>(null);
@@ -215,7 +219,7 @@ export default function RequisitionDetail() {
 
   if (error || !requisition) {
     return (
-      <Container maxWidth="lg" sx={{ py: 3 }}>
+      <Container maxWidth="lg" sx={{ py: { xs: 2, sm: 3 }, px: { xs: 1.5, sm: 3 } }}>
         <Alert severity="error">{error ?? 'Requisition not found'}</Alert>
       </Container>
     );
@@ -224,12 +228,12 @@ export default function RequisitionDetail() {
   const r = requisition;
 
   return (
-    <Container maxWidth="lg" sx={{ py: 3 }}>
+    <Container maxWidth="lg" sx={{ py: { xs: 2, sm: 3 }, px: { xs: 1.5, sm: 3 } }}>
       <Stack direction="row" alignItems="center" spacing={1} mb={3} flexWrap="wrap" useFlexGap>
         <IconButton onClick={() => navigate(localRoutes.requisitions)}>
           <BackIcon />
         </IconButton>
-        <Typography variant="h5" fontWeight={600}>
+        <Typography variant="h5" fontWeight={600} sx={{ fontSize: { xs: '1.25rem', sm: '1.5rem' }, wordBreak: 'break-word' }}>
           {r.requisitionNumber}
         </Typography>
         <Chip
@@ -295,9 +299,9 @@ export default function RequisitionDetail() {
       </Grid>
 
       {/* Approval actions */}
-      <Paper sx={{ p: 2, mb: 3 }} elevation={1}>
+      <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: 3 }} elevation={1}>
         <Typography variant="subtitle2" fontWeight={600} mb={1}>Actions</Typography>
-        <Stack direction="row" spacing={1} flexWrap="wrap">
+        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
           {r.status === 'DRAFT' && (
             <Button size="small" variant="contained" startIcon={<SubmitIcon />} onClick={() => openAction('submit')}>
               Submit for Approval
@@ -351,7 +355,7 @@ export default function RequisitionDetail() {
       </Paper>
 
       {/* Line items */}
-      <Paper sx={{ p: 2, mb: 3 }} elevation={1}>
+      <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: 3 }} elevation={1}>
         <Typography variant="subtitle1" fontWeight={600} mb={2}>Line Items</Typography>
         <TableContainer>
           <Table size="small">
@@ -402,10 +406,32 @@ export default function RequisitionDetail() {
 
       {/* Approval history */}
       {history.length > 0 && (
-        <Paper sx={{ p: 2 }} elevation={1}>
+        <Paper sx={{ p: { xs: 1.5, sm: 2 } }} elevation={1}>
           <Typography variant="subtitle1" fontWeight={600} mb={2}>Approval History</Typography>
+          {isMobile ? (
+            <Stack spacing={1.5}>
+              {history.map((h) => (
+                <Paper key={h.id} variant="outlined" sx={{ p: 1.5 }}>
+                  <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+                    <Typography fontWeight={600}>{h.action}</Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {new Date(h.createdAt).toLocaleString()}
+                    </Typography>
+                  </Stack>
+                  <Typography variant="body2" color="text.secondary">
+                    {h.performedByName} · Level {h.level}
+                  </Typography>
+                  {h.notes && (
+                    <Typography variant="body2" mt={0.5} sx={{ wordBreak: 'break-word' }}>
+                      {h.notes}
+                    </Typography>
+                  )}
+                </Paper>
+              ))}
+            </Stack>
+          ) : (
           <TableContainer>
-            <Table size="small">
+            <Table size="small" sx={{ minWidth: 520 }}>
               <TableHead>
                 <TableRow>
                   <TableCell>Action</TableCell>
@@ -428,11 +454,12 @@ export default function RequisitionDetail() {
               </TableBody>
             </Table>
           </TableContainer>
+          )}
         </Paper>
       )}
 
       {/* Action dialog */}
-      <Dialog open={actionDialog.open} onClose={closeAction} maxWidth="xs" fullWidth>
+      <Dialog open={actionDialog.open} onClose={closeAction} maxWidth="xs" fullWidth fullScreen={isMobile}>
         <DialogTitle>
           {actionDialog.type
             ? actionDialog.type.charAt(0).toUpperCase() + actionDialog.type.slice(1)

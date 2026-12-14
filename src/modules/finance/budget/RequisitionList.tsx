@@ -21,6 +21,8 @@ import {
   TableRow,
   TextField,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import { Add as AddIcon } from '@mui/icons-material';
 import { get } from '../../../utils/ajax';
@@ -58,6 +60,8 @@ const fmt = (n: number, currency: string) =>
 
 export default function RequisitionList() {
   const navigate = useNavigate();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const [requisitions, setRequisitions] = useState<FundRequisition[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -93,8 +97,14 @@ export default function RequisitionList() {
   const showDisbursedWarning = !!groupId && disbursedReqs.length > 0;
 
   return (
-    <Container maxWidth="lg" sx={{ py: 3 }}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
+    <Container maxWidth="lg" sx={{ py: { xs: 2, sm: 3 }, px: { xs: 1.5, sm: 3 } }}>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        justifyContent="space-between"
+        alignItems={{ xs: 'stretch', sm: 'center' }}
+        spacing={{ xs: 1.5, sm: 0 }}
+        mb={2}
+      >
         <Typography variant="h5" fontWeight={600}>Fund Requisitions</Typography>
         <Button
           variant="contained"
@@ -116,7 +126,7 @@ export default function RequisitionList() {
         </Alert>
       )}
 
-      <Stack direction="row" spacing={2} mb={3} flexWrap="wrap" useFlexGap>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} mb={3} flexWrap="wrap" useFlexGap>
         <TextField
           label="Location ID"
           size="small"
@@ -150,6 +160,52 @@ export default function RequisitionList() {
         <Box display="flex" justifyContent="center" py={6}>
           <CircularProgress />
         </Box>
+      ) : isMobile ? (
+        <Stack spacing={1.5}>
+          {requisitions.length === 0 ? (
+            <Typography color="text.secondary" align="center" py={4}>
+              No requisitions found.
+            </Typography>
+          ) : (
+            requisitions.map((r) => (
+              <Paper
+                key={r.id}
+                elevation={1}
+                sx={{ p: 2, cursor: 'pointer' }}
+                onClick={() => navigate(`/finance/requisitions/${r.id}`)}
+              >
+                <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+                  <Typography fontWeight={600} sx={{ minWidth: 0, wordBreak: 'break-word' }}>
+                    {r.requisitionNumber}
+                  </Typography>
+                  <Chip label={r.status} color={STATUS_COLORS[r.status]} size="small" />
+                </Stack>
+                <Typography variant="body2" color="text.secondary" mt={0.5}>
+                  Location {r.groupId} · FY {r.fiscalYear} · {r.requisitionDate}
+                </Typography>
+                {r.periodStart && (
+                  <Typography variant="body2" color="text.secondary">
+                    {r.periodEnd ? `${r.periodStart} → ${r.periodEnd}` : r.periodStart}
+                  </Typography>
+                )}
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', columnGap: 1, mt: 1.5 }}>
+                  {([
+                    ['Requested', r.totalRequested],
+                    ['Surplus', r.surplusFromPrevious],
+                    ['Due', r.amountDue],
+                  ] as const).map(([label, v]) => (
+                    <Box key={label}>
+                      <Typography variant="caption" color="text.secondary" display="block">{label}</Typography>
+                      <Typography variant="body2" fontWeight={600} sx={{ wordBreak: 'break-word' }}>
+                        {fmt(v, r.currency)}
+                      </Typography>
+                    </Box>
+                  ))}
+                </Box>
+              </Paper>
+            ))
+          )}
+        </Stack>
       ) : (
         <TableContainer component={Paper} elevation={1}>
           <Table size="small">

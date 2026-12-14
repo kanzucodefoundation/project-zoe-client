@@ -238,8 +238,10 @@ const FinancialAccounts = () => {
         gap={2}
         mb={3}
       >
-        <Typography variant="h4">Financial Accounts</Typography>
-        <Stack direction="row" gap={1}>
+        <Typography variant="h4" sx={{ fontSize: { xs: '1.5rem', sm: '2.125rem' } }}>
+          Financial Accounts
+        </Typography>
+        <Stack direction={{ xs: 'column', sm: 'row' }} gap={1}>
           <Button
             variant="contained"
             startIcon={<CloudSyncIcon />}
@@ -275,7 +277,65 @@ const FinancialAccounts = () => {
         />
       </Box>
 
-      {/* Accounts Table */}
+      {/* Accounts: cards on a phone, table elsewhere */}
+      {isPhone ? (
+        <Stack spacing={1.5}>
+          {filteredAccounts.length === 0 ? (
+            <Typography color="text.secondary" align="center" py={4}>
+              {search ? 'No accounts match your search' : 'No financial accounts yet'}
+            </Typography>
+          ) : (
+            filteredAccounts.map((account) => {
+              const detail =
+                account.type === 'BANK'
+                  ? account.metadata?.bankName
+                  : account.type === 'MOBILE_MONEY'
+                    ? account.metadata?.provider
+                    : null;
+              return (
+                <Paper key={account.id} sx={{ p: 2 }}>
+                  <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
+                    <Box minWidth={0}>
+                      <Typography fontWeight={600} sx={{ wordBreak: 'break-word' }}>
+                        {account.name}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary" sx={{ wordBreak: 'break-all' }}>
+                        {account.accountNumber}
+                      </Typography>
+                    </Box>
+                    <IconButton
+                      size="small"
+                      aria-label="Account actions"
+                      onClick={(e) => handleMenuOpen(e, account)}
+                      sx={{ mt: -0.5, mr: -0.5 }}
+                    >
+                      <MoreVertIcon />
+                    </IconButton>
+                  </Stack>
+                  <Stack direction="row" spacing={1} mt={1} flexWrap="wrap" useFlexGap alignItems="center">
+                    <Chip
+                      label={getAccountTypeLabel(account.type)}
+                      color={getAccountTypeColor(account.type)}
+                      size="small"
+                    />
+                    <Chip
+                      label={account.isActive ? 'Active' : 'Inactive'}
+                      color={account.isActive ? 'success' : 'default'}
+                      size="small"
+                      variant={account.isActive ? 'filled' : 'outlined'}
+                    />
+                  </Stack>
+                  {(account.ownerGroup?.name || detail) && (
+                    <Typography variant="body2" color="text.secondary" mt={1}>
+                      {[account.ownerGroup?.name, detail].filter(Boolean).join(' · ')}
+                    </Typography>
+                  )}
+                </Paper>
+              );
+            })
+          )}
+        </Stack>
+      ) : (
       <TableContainer component={Paper} sx={{ overflowX: 'auto' }}>
         <Table sx={{ minWidth: 720 }}>
           <TableHead>
@@ -347,6 +407,7 @@ const FinancialAccounts = () => {
           </TableBody>
         </Table>
       </TableContainer>
+      )}
 
       {/* Action Menu */}
       <Menu

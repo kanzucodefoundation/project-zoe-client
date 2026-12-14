@@ -25,6 +25,8 @@ import {
   TextField,
   Tooltip,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import Grid from '@mui/material/Grid';
 import {
@@ -114,6 +116,8 @@ const fmt = (n: number, currency = 'UGX') =>
 
 export default function AccountabilityDetail() {
   const navigate = useNavigate();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const requisitionIdParam = searchParams.get('requisitionId');
@@ -361,7 +365,7 @@ export default function AccountabilityDetail() {
 
   if (error || !accountability) {
     return (
-      <Container maxWidth="lg" sx={{ py: 3 }}>
+      <Container maxWidth="lg" sx={{ py: { xs: 2, sm: 3 }, px: { xs: 1.5, sm: 3 } }}>
         <Alert severity="error">{error ?? 'Accountability not found'}</Alert>
         <Button sx={{ mt: 2 }} onClick={() => navigate('/finance/accountabilities')}>
           Back to list
@@ -374,13 +378,13 @@ export default function AccountabilityDetail() {
   const isDraft = a.status === 'DRAFT';
 
   return (
-    <Container maxWidth="lg" sx={{ py: 3 }}>
+    <Container maxWidth="lg" sx={{ py: { xs: 2, sm: 3 }, px: { xs: 1.5, sm: 3 } }}>
       {/* Header */}
       <Stack direction="row" alignItems="center" spacing={1} mb={3} flexWrap="wrap" useFlexGap>
         <IconButton onClick={() => navigate('/finance/accountabilities')}>
           <BackIcon />
         </IconButton>
-        <Typography variant="h5" fontWeight={600}>
+        <Typography variant="h5" fontWeight={600} sx={{ fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
           Accountability #{a.id}
         </Typography>
         <Chip
@@ -402,7 +406,7 @@ export default function AccountabilityDetail() {
       </Stack>
 
       {/* Received amounts (editable when DRAFT) */}
-      <Paper sx={{ p: 2, mb: 3 }} elevation={1}>
+      <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: 3 }} elevation={1}>
         <Typography variant="subtitle2" fontWeight={600} mb={2}>
           Funds Received
         </Typography>
@@ -437,11 +441,11 @@ export default function AccountabilityDetail() {
       </Paper>
 
       {/* Approval actions */}
-      <Paper sx={{ p: 2, mb: 3 }} elevation={1}>
+      <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: 3 }} elevation={1}>
         <Typography variant="subtitle2" fontWeight={600} mb={1}>
           Actions
         </Typography>
-        <Stack direction="row" spacing={1} flexWrap="wrap">
+        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
           {isDraft && (
             <>
               <Button
@@ -520,11 +524,14 @@ export default function AccountabilityDetail() {
       </Paper>
 
       {/* Line items table */}
-      <Paper sx={{ p: 2, mb: 3 }} elevation={1}>
+      <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: 3 }} elevation={1}>
         <Stack
           direction="row"
           justifyContent="space-between"
           alignItems="center"
+          flexWrap="wrap"
+          useFlexGap
+          spacing={1}
           mb={2}
         >
           <Typography variant="subtitle1" fontWeight={600}>
@@ -541,6 +548,78 @@ export default function AccountabilityDetail() {
           )}
         </Stack>
 
+        {isMobile ? (
+          <Stack spacing={1.5}>
+            {a.lineItems.map((li) => {
+              const expended = Number(pendingExpended[li.id] ?? li.amountExpended);
+              const liveVariance = Number(li.amountBudgeted) - expended;
+              const isUnplanned = li.requisitionLineItemId === null;
+              return (
+                <Paper
+                  key={li.id}
+                  variant="outlined"
+                  sx={{ p: 1.5, ...(isUnplanned ? { bgcolor: 'action.hover' } : {}) }}
+                >
+                  <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
+                    <Box minWidth={0}>
+                      <Typography fontWeight={600} sx={{ wordBreak: 'break-word' }}>
+                        {li.accountCode}
+                        {isUnplanned && (
+                          <Chip label="unplanned" size="small" variant="outlined" sx={{ ml: 1, fontSize: 10 }} />
+                        )}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary" sx={{ wordBreak: 'break-word' }}>
+                        {li.description}
+                      </Typography>
+                    </Box>
+                    {isDraft && isUnplanned && (
+                      <IconButton size="small" color="error" aria-label="Remove unplanned item" onClick={() => deleteUnplanned(li.id)}>
+                        <DeleteIcon fontSize="small" />
+                      </IconButton>
+                    )}
+                  </Stack>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', columnGap: 2, rowGap: 1, mt: 1.5 }}>
+                    <Box>
+                      <Typography variant="caption" color="text.secondary" display="block">Budgeted</Typography>
+                      <Typography variant="body2" fontWeight={600}>
+                        {isUnplanned ? '—' : fmt(li.amountBudgeted, currency)}
+                      </Typography>
+                    </Box>
+                    <Box>
+                      <Typography variant="caption" color="text.secondary" display="block">Variance</Typography>
+                      <Typography
+                        variant="body2"
+                        fontWeight={600}
+                        color={liveVariance >= 0 ? 'success.main' : 'error.main'}
+                      >
+                        {fmt(liveVariance, currency)}
+                      </Typography>
+                    </Box>
+                  </Box>
+                  <Box mt={1.5}>
+                    {isDraft ? (
+                      <TextField
+                        label="Expended"
+                        size="small"
+                        type="number"
+                        fullWidth
+                        value={pendingExpended[li.id] ?? li.amountExpended}
+                        onChange={(e) =>
+                          setPendingExpended((prev) => ({ ...prev, [li.id]: e.target.value }))
+                        }
+                      />
+                    ) : (
+                      <>
+                        <Typography variant="caption" color="text.secondary" display="block">Expended</Typography>
+                        <Typography variant="body2" fontWeight={600}>{fmt(li.amountExpended, currency)}</Typography>
+                      </>
+                    )}
+                  </Box>
+                </Paper>
+              );
+            })}
+          </Stack>
+        ) : (
         <TableContainer>
           <Table size="small">
             <TableHead>
@@ -628,11 +707,12 @@ export default function AccountabilityDetail() {
             </TableBody>
           </Table>
         </TableContainer>
+        )}
       </Paper>
 
       {/* Closing balance summary */}
       {balance && (
-        <Paper sx={{ p: 2, mb: 3 }} elevation={1}>
+        <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: 3 }} elevation={1}>
           <Typography variant="subtitle1" fontWeight={600} mb={2}>
             Summary
           </Typography>
@@ -698,12 +778,34 @@ export default function AccountabilityDetail() {
 
       {/* Approval history */}
       {history.length > 0 && (
-        <Paper sx={{ p: 2 }} elevation={1}>
+        <Paper sx={{ p: { xs: 1.5, sm: 2 } }} elevation={1}>
           <Typography variant="subtitle1" fontWeight={600} mb={2}>
             Approval History
           </Typography>
+          {isMobile ? (
+            <Stack spacing={1.5}>
+              {history.map((h) => (
+                <Paper key={h.id} variant="outlined" sx={{ p: 1.5 }}>
+                  <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+                    <Typography fontWeight={600}>{h.action}</Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {new Date(h.createdAt).toLocaleString()}
+                    </Typography>
+                  </Stack>
+                  <Typography variant="body2" color="text.secondary">
+                    {h.performedByName} · Level {h.level}
+                  </Typography>
+                  {h.notes && (
+                    <Typography variant="body2" mt={0.5} sx={{ wordBreak: 'break-word' }}>
+                      {h.notes}
+                    </Typography>
+                  )}
+                </Paper>
+              ))}
+            </Stack>
+          ) : (
           <TableContainer>
-            <Table size="small">
+            <Table size="small" sx={{ minWidth: 520 }}>
               <TableHead>
                 <TableRow>
                   <TableCell>Action</TableCell>
@@ -728,6 +830,7 @@ export default function AccountabilityDetail() {
               </TableBody>
             </Table>
           </TableContainer>
+          )}
         </Paper>
       )}
 
@@ -737,6 +840,7 @@ export default function AccountabilityDetail() {
         onClose={() => setUnplannedDialog(false)}
         maxWidth="xs"
         fullWidth
+        fullScreen={isMobile}
       >
         <DialogTitle>Add Unplanned Expenditure</DialogTitle>
         <DialogContent>
@@ -789,6 +893,7 @@ export default function AccountabilityDetail() {
         onClose={closeActionDialog}
         maxWidth="xs"
         fullWidth
+        fullScreen={isMobile}
       >
         <DialogTitle>
           {actionDialog.type === 'close'
