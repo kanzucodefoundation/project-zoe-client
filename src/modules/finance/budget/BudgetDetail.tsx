@@ -26,6 +26,8 @@ import {
   TableRow,
   TextField,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import {
   ArrowBack as BackIcon,
@@ -119,6 +121,50 @@ const fmt = (n: number, currency: string) =>
 type ActionType = 'submit' | 'review' | 'approve' | 'reject' | 'return' | 'close';
 
 function LineItemTable({ items, currency }: { items: LineItem[]; currency: string }) {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  if (isMobile) {
+    return (
+      <Stack spacing={1.5}>
+        {items.map((li) => (
+          <Paper key={li.id} variant="outlined" sx={{ p: 1.5 }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
+              <Box minWidth={0}>
+                <Typography fontWeight={600} sx={{ wordBreak: 'break-word' }}>{li.accountCode}</Typography>
+                {li.accountName && (
+                  <Typography variant="caption" color="text.secondary" display="block">
+                    {li.accountName}
+                  </Typography>
+                )}
+              </Box>
+              <Typography fontWeight={700} sx={{ whiteSpace: 'nowrap' }}>
+                {fmt(li.budgetedAmount, currency)}
+              </Typography>
+            </Stack>
+            {li.description && (
+              <Typography variant="body2" mt={0.5} sx={{ wordBreak: 'break-word' }}>{li.description}</Typography>
+            )}
+            <Typography variant="body2" color="text.secondary" mt={0.5}>
+              {[
+                li.unitType,
+                li.quantity != null && li.unitCost != null
+                  ? `${li.quantity} × ${fmt(li.unitCost, currency)}`
+                  : null,
+                li.expectedMonth ? MONTH_NAMES[li.expectedMonth] : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </Typography>
+            {li.assumptions && (
+              <Typography variant="caption" color="text.secondary" display="block" mt={0.5} sx={{ wordBreak: 'break-word' }}>
+                {li.assumptions}
+              </Typography>
+            )}
+          </Paper>
+        ))}
+      </Stack>
+    );
+  }
   return (
     <TableContainer>
       <Table size="small">
@@ -166,6 +212,8 @@ function LineItemTable({ items, currency }: { items: LineItem[]; currency: strin
 
 export default function BudgetDetail() {
   const navigate = useNavigate();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const { id } = useParams<{ id: string }>();
   const { user } = useSelector((state: RootState) => state.core);
   const canEdit = hasAnyCapability(user, [
@@ -257,7 +305,7 @@ export default function BudgetDetail() {
 
   if (error || !budget) {
     return (
-      <Container maxWidth="lg" sx={{ py: 3 }}>
+      <Container maxWidth="lg" sx={{ py: { xs: 2, sm: 3 }, px: { xs: 1.5, sm: 3 } }}>
         <Alert severity="error">{error ?? 'Budget not found'}</Alert>
       </Container>
     );
@@ -266,12 +314,12 @@ export default function BudgetDetail() {
   const { income, expenditure, net, currency } = budget;
 
   return (
-    <Container maxWidth="lg" sx={{ py: 3 }}>
+    <Container maxWidth="lg" sx={{ py: { xs: 2, sm: 3 }, px: { xs: 1.5, sm: 3 } }}>
       <Stack direction="row" alignItems="center" spacing={1} mb={3} flexWrap="wrap" useFlexGap>
         <IconButton onClick={() => navigate(localRoutes.budgets)}>
           <BackIcon />
         </IconButton>
-        <Typography variant="h5" fontWeight={600}>
+        <Typography variant="h5" fontWeight={600} sx={{ fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
           Budget #{budget.id} — FY{budget.fiscalYear}
         </Typography>
         <Chip
@@ -313,9 +361,9 @@ export default function BudgetDetail() {
       </Grid>
 
       {/* Approval actions */}
-      <Paper sx={{ p: 2, mb: 3 }} elevation={1}>
+      <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: 3 }} elevation={1}>
         <Typography variant="subtitle2" fontWeight={600} mb={1}>Actions</Typography>
-        <Stack direction="row" spacing={1} flexWrap="wrap">
+        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
           {budget.status === 'DRAFT' && canEdit && (
             <Button
               size="small"
@@ -352,7 +400,7 @@ export default function BudgetDetail() {
 
       {/* WHM allocation summary */}
       {summary && (
-        <Paper sx={{ p: 2, mb: 3 }} elevation={1}>
+        <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: 3 }} elevation={1}>
           <Typography variant="subtitle1" fontWeight={600} mb={1}>
             Allocation Summary (WHM Formula)
           </Typography>
@@ -360,9 +408,9 @@ export default function BudgetDetail() {
             Operational Income:{' '}
             <strong>{fmt(summary.operationalIncome, currency)}</strong>
           </Typography>
-          <Stack direction="row" spacing={2} flexWrap="wrap">
+          <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap>
             {summary.buckets.map((b) => (
-              <Card key={b.label} variant="outlined" sx={{ minWidth: 160 }}>
+              <Card key={b.label} variant="outlined" sx={{ minWidth: { xs: 'calc(50% - 8px)', sm: 160 }, flex: { xs: '1 1 calc(50% - 8px)', sm: '0 0 auto' } }}>
                 <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
                   <Typography variant="caption" color="text.secondary">
                     {b.label} ({b.percentage}%)
@@ -378,7 +426,7 @@ export default function BudgetDetail() {
       )}
 
       {/* Income */}
-      <Paper sx={{ p: 2, mb: 3 }} elevation={1}>
+      <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: 3 }} elevation={1}>
         <Typography variant="subtitle1" fontWeight={600} mb={2}>Income</Typography>
         {income.lineItems.length === 0 ? (
           <Typography variant="body2" color="text.secondary">No income line items.</Typography>
@@ -395,7 +443,7 @@ export default function BudgetDetail() {
       </Paper>
 
       {/* Expenditure */}
-      <Paper sx={{ p: 2, mb: 3 }} elevation={1}>
+      <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: 3 }} elevation={1}>
         <Typography variant="subtitle1" fontWeight={600} mb={2}>Expenditure</Typography>
 
         {/* Operational */}
@@ -436,7 +484,7 @@ export default function BudgetDetail() {
       </Paper>
 
       {/* Net */}
-      <Paper sx={{ p: 2, mb: 3 }} elevation={1}>
+      <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: 3 }} elevation={1}>
         <Box display="flex" justifyContent="flex-end" px={1}>
           <Typography variant="body1" fontWeight={700}>
             Net (Income − Expenditure): {fmt(net, currency)}
@@ -446,8 +494,30 @@ export default function BudgetDetail() {
 
       {/* Approval history */}
       {history.length > 0 && (
-        <Paper sx={{ p: 2 }} elevation={1}>
+        <Paper sx={{ p: { xs: 1.5, sm: 2 } }} elevation={1}>
           <Typography variant="subtitle1" fontWeight={600} mb={2}>Approval History</Typography>
+          {isMobile ? (
+            <Stack spacing={1.5}>
+              {history.map((h) => (
+                <Paper key={h.id} variant="outlined" sx={{ p: 1.5 }}>
+                  <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+                    <Typography fontWeight={600}>{h.action}</Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {new Date(h.createdAt).toLocaleString()}
+                    </Typography>
+                  </Stack>
+                  <Typography variant="body2" color="text.secondary">
+                    {h.performedByName} · Level {h.level}
+                  </Typography>
+                  {h.notes && (
+                    <Typography variant="body2" mt={0.5} sx={{ wordBreak: 'break-word' }}>
+                      {h.notes}
+                    </Typography>
+                  )}
+                </Paper>
+              ))}
+            </Stack>
+          ) : (
           <TableContainer>
             <Table size="small">
               <TableHead>
@@ -472,11 +542,12 @@ export default function BudgetDetail() {
               </TableBody>
             </Table>
           </TableContainer>
+          )}
         </Paper>
       )}
 
       {/* Action dialog */}
-      <Dialog open={actionDialog.open} onClose={closeAction} maxWidth="xs" fullWidth>
+      <Dialog open={actionDialog.open} onClose={closeAction} maxWidth="xs" fullWidth fullScreen={isMobile}>
         <DialogTitle>
           {actionDialog.type ? actionDialog.type.charAt(0).toUpperCase() + actionDialog.type.slice(1) : ''} Budget
         </DialogTitle>

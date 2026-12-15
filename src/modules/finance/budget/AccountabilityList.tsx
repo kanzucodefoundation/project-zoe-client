@@ -21,6 +21,8 @@ import {
   TableRow,
   TextField,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import { get } from '../../../utils/ajax';
 import { remoteRoutes } from '../../../data/constants';
@@ -55,6 +57,8 @@ const fmt = (n: number) =>
 
 export default function AccountabilityList() {
   const navigate = useNavigate();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const [items, setItems] = useState<FundAccountability[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -92,7 +96,7 @@ export default function AccountabilityList() {
   }, [groupId, status]);
 
   return (
-    <Container maxWidth="lg" sx={{ py: 3 }}>
+    <Container maxWidth="lg" sx={{ py: { xs: 2, sm: 3 }, px: { xs: 1.5, sm: 3 } }}>
       <Stack
         direction="row"
         justifyContent="space-between"
@@ -104,7 +108,7 @@ export default function AccountabilityList() {
         </Typography>
       </Stack>
 
-      <Stack direction="row" spacing={2} mb={3} flexWrap="wrap" useFlexGap>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} mb={3} flexWrap="wrap" useFlexGap>
         <TextField
           label="Location ID"
           size="small"
@@ -142,6 +146,57 @@ export default function AccountabilityList() {
         <Box display="flex" justifyContent="center" py={6}>
           <CircularProgress />
         </Box>
+      ) : isMobile ? (
+        <Stack spacing={1.5}>
+          {items.length === 0 ? (
+            <Typography color="text.secondary" align="center" py={4}>
+              No accountabilities found.
+            </Typography>
+          ) : (
+            items.map((a) => (
+              <Paper
+                key={a.id}
+                elevation={1}
+                sx={{ p: 2, cursor: 'pointer' }}
+                onClick={() => navigate(`/finance/accountabilities/${a.id}`)}
+              >
+                <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+                  <Typography fontWeight={600}>#{a.id}</Typography>
+                  <Chip label={a.status} color={STATUS_COLORS[a.status]} size="small" />
+                </Stack>
+                <Stack direction="row" alignItems="center" justifyContent="space-between" mt={0.5}>
+                  <Typography variant="body2" color="text.secondary">
+                    Location {a.groupId}
+                  </Typography>
+                  <Button
+                    size="small"
+                    variant="text"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate(`/finance/requisitions/${a.requisitionId}`);
+                    }}
+                  >
+                    Req #{a.requisitionId}
+                  </Button>
+                </Stack>
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', columnGap: 1, mt: 1 }}>
+                  {([
+                    ['Received', a.amountReceived],
+                    ['Additional', a.additionalFundsReceived],
+                    ['Closing', a.closingBalance],
+                  ] as const).map(([label, v]) => (
+                    <Box key={label}>
+                      <Typography variant="caption" color="text.secondary" display="block">{label}</Typography>
+                      <Typography variant="body2" fontWeight={600} sx={{ wordBreak: 'break-word' }}>
+                        {fmt(v)}
+                      </Typography>
+                    </Box>
+                  ))}
+                </Box>
+              </Paper>
+            ))
+          )}
+        </Stack>
       ) : (
         <TableContainer component={Paper} elevation={1}>
           <Table size="small">

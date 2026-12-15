@@ -19,6 +19,8 @@ import {
   Tabs,
   Tooltip,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
 import { IconButton } from '@mui/material';
@@ -112,6 +114,11 @@ const REQ_STATUS_COLORS: Record<
   CLOSED: 'error',
 };
 
+function useIsMobile() {
+  const theme = useTheme();
+  return useMediaQuery(theme.breakpoints.down('sm'));
+}
+
 // ---- Pending My Action section ----
 
 function PendingMyActionSection() {
@@ -163,7 +170,10 @@ function PendingMyActionSection() {
       <Tabs
         value={tab}
         onChange={(_, v) => setTab(v)}
-        sx={{ borderBottom: 1, borderColor: 'divider', px: 2 }}
+        variant="scrollable"
+        scrollButtons="auto"
+        allowScrollButtonsMobile
+        sx={{ borderBottom: 1, borderColor: 'divider', px: { xs: 0, sm: 2 } }}
         textColor="primary"
         indicatorColor="primary"
       >
@@ -217,20 +227,21 @@ function TotalsBar({ totals }: { totals: GroupOverviewTotals }) {
       elevation={0}
       sx={{
         mb: 1,
-        px: 2,
+        px: { xs: 1.5, sm: 2 },
         py: 1.5,
-        bgcolor: 'grey.50',
         border: '1px solid',
         borderColor: 'grey.200',
         borderRadius: 1,
       }}
     >
-      <Stack
-        direction="row"
-        spacing={3}
-        flexWrap="wrap"
-        useFlexGap
-        alignItems="center"
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(auto-fit, minmax(120px, max-content))' },
+          columnGap: 3,
+          rowGap: 1.5,
+          alignItems: 'center',
+        }}
       >
         <Box>
           <Typography variant="caption" color="text.secondary">Budget</Typography>
@@ -269,7 +280,7 @@ function TotalsBar({ totals }: { totals: GroupOverviewTotals }) {
             </Typography>
           </Box>
         )}
-      </Stack>
+      </Box>
     </Paper>
   );
 }
@@ -277,6 +288,54 @@ function TotalsBar({ totals }: { totals: GroupOverviewTotals }) {
 // ---- Drill-down table ----
 
 function DrillDownTable({ rows, onNavigate }: { rows: GroupOverviewRow[]; onNavigate: (groupId: number) => void }) {
+  const isMobile = useIsMobile();
+  if (isMobile) {
+    if (rows.length === 0) {
+      return <Typography color="text.secondary" align="center" py={4}>No data.</Typography>;
+    }
+    return (
+      <Stack spacing={1.5}>
+        {rows.map((row) => {
+          const varianceColor = row.variance >= 0 ? 'success.main' : 'error.main';
+          const stats: Array<[string, React.ReactNode]> = [
+            ['Budget', fmt(row.budget)],
+            ['Disbursed', fmt(row.disbursed)],
+            ['Accounted', fmt(row.accounted)],
+            [
+              'Variance',
+              <Typography key="v" component="span" variant="body2" fontWeight={500} color={varianceColor}>
+                {fmt(row.variance)}
+              </Typography>,
+            ],
+            [
+              'Open advances',
+              row.openAdvances > 0
+                ? `${row.openAdvances}${row.oldestOpenAdvanceDays !== null ? ` (${row.oldestOpenAdvanceDays}d)` : ''}`
+                : '—',
+            ],
+          ];
+          return (
+            <Paper key={row.groupId} elevation={1} sx={{ p: 2, cursor: 'pointer' }} onClick={() => onNavigate(row.groupId)}>
+              <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1} mb={1}>
+                <Typography fontWeight={600} sx={{ minWidth: 0, wordBreak: 'break-word' }}>{row.groupName}</Typography>
+                {row.pendingMyAction > 0 && (
+                  <Chip label={`${row.pendingMyAction} pending`} size="small" color="warning" sx={{ fontWeight: 600 }} />
+                )}
+              </Stack>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', columnGap: 2, rowGap: 1 }}>
+                {stats.map(([label, value]) => (
+                  <Box key={label}>
+                    <Typography variant="caption" color="text.secondary" display="block">{label}</Typography>
+                    <Typography variant="body2" component="div">{value}</Typography>
+                  </Box>
+                ))}
+              </Box>
+            </Paper>
+          );
+        })}
+      </Stack>
+    );
+  }
   return (
     <TableContainer component={Paper} elevation={1}>
       <Table size="small">
@@ -361,6 +420,47 @@ function DrillDownTable({ rows, onNavigate }: { rows: GroupOverviewRow[]; onNavi
 
 function LeafRequisitionTable({ requisitions }: { requisitions: FundRequisition[] }) {
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
+  if (isMobile) {
+    if (requisitions.length === 0) {
+      return <Typography color="text.secondary" align="center" py={4}>No requisitions found.</Typography>;
+    }
+    return (
+      <Stack spacing={1.5}>
+        {requisitions.map((r) => (
+          <Paper
+            key={r.id}
+            elevation={1}
+            sx={{ p: 2, cursor: 'pointer' }}
+            onClick={() => navigate(`/finance/requisitions/${r.id}`)}
+          >
+            <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+              <Typography fontWeight={600} sx={{ minWidth: 0, wordBreak: 'break-word' }}>{r.requisitionNumber}</Typography>
+              <Chip label={r.status} color={REQ_STATUS_COLORS[r.status]} size="small" />
+            </Stack>
+            <Typography variant="body2" color="text.secondary" mt={0.5}>
+              {r.requisitionDate}
+              {r.periodStart ? ` · ${r.periodEnd ? `${r.periodStart} → ${r.periodEnd}` : r.periodStart}` : ''}
+            </Typography>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', columnGap: 1, mt: 1.5 }}>
+              {([
+                ['Requested', r.totalRequested],
+                ['Surplus', r.surplusFromPrevious],
+                ['Due', r.amountDue],
+              ] as const).map(([label, v]) => (
+                <Box key={label}>
+                  <Typography variant="caption" color="text.secondary" display="block">{label}</Typography>
+                  <Typography variant="body2" fontWeight={600} sx={{ wordBreak: 'break-word' }}>
+                    {fmt(v, r.currency)}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          </Paper>
+        ))}
+      </Stack>
+    );
+  }
   return (
     <TableContainer component={Paper} elevation={1}>
       <Table size="small">
@@ -443,12 +543,12 @@ export default function FinanceOverview() {
   }, [groupId]);
 
   return (
-    <Container maxWidth="lg" sx={{ py: 3 }}>
+    <Container maxWidth="lg" sx={{ py: { xs: 2, sm: 3 }, px: { xs: 1.5, sm: 3 } }}>
       <Stack direction="row" alignItems="center" spacing={1} mb={2}>
-        <IconButton onClick={() => navigate(-1)} size="small">
+        <IconButton onClick={() => navigate(-1)} size="small" aria-label="Back">
           <ArrowBackIcon />
         </IconButton>
-        <Typography variant="h5" fontWeight={600}>
+        <Typography variant="h5" fontWeight={600} sx={{ fontSize: { xs: '1.25rem', sm: '1.5rem' }, minWidth: 0, wordBreak: 'break-word' }}>
           {overview ? `${overview.groupName} Finance Overview` : 'Finance Overview'}
         </Typography>
       </Stack>
