@@ -57,7 +57,7 @@ interface GroupMembership {
   id: number;
   groupId: number;
   contactId: number;
-  role?: string;
+  membershipType?: string;
   joinedAt?: string;
   leftAt?: string | null;
   isActive?: boolean;
@@ -310,10 +310,10 @@ const GroupDetails = () => {
   };
 
   const isLeaderMembership = (membership: GroupMembership) =>
-    membership.role === 'Leader' ||
-    (!membership.role && group?.leaders?.includes(membership.contactId));
+    membership.membershipType === 'Leader' ||
+    (!membership.membershipType && group?.leaders?.includes(membership.contactId));
   const getMembershipRole = (membership: GroupMembership) =>
-    isLeaderMembership(membership) ? 'Leader' : membership.role || 'Member';
+    isLeaderMembership(membership) ? 'Leader' : membership.membershipType || 'Member';
 
   const canManageCurrentGroup = (() => {
     if (!group) {
@@ -411,7 +411,7 @@ const GroupDetails = () => {
         remoteRoutes.groupsMembership,
         {
           ...membership,
-          role: nextRole,
+          membershipType: nextRole,
         },
       );
 
@@ -421,7 +421,7 @@ const GroupDetails = () => {
             ? {
                 ...currentMembership,
                 ...updatedMembership,
-                role: updatedMembership.role || nextRole,
+                membershipType: updatedMembership.membershipType || nextRole,
               }
             : currentMembership,
         ),
