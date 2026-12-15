@@ -79,6 +79,7 @@ interface FundAccountability {
     requisitionNumber: string;
     currency: string;
     amountDue: number;
+    status: string;
   };
 }
 
@@ -262,8 +263,15 @@ export default function AccountabilityDetail() {
         setSaving(false);
         loadAll(String(accountability.id));
       },
-      (err: any) => {
-        toast.error(err?.message ?? 'Save failed');
+      (err: any, res: any) => {
+        let readableErr
+        if (res) {
+          readableErr = res?.statusText + ', ' + res?.data.message;
+        } else {
+          readableErr = err?.message;
+        }
+        console.error(err?.message);
+        toast.error(readableErr ?? 'Save failed');
         setSaving(false);
       },
     );
@@ -292,8 +300,15 @@ export default function AccountabilityDetail() {
         setUnplannedAmount('');
         loadAll(String(accountability.id));
       },
-      (err: any) => {
-        toast.error(err?.message ?? 'Failed to add line item');
+      (err: any, res: any) => {
+        let readableErr
+        if (res) {
+          readableErr = res?.statusText + ', ' + res?.data.message;
+        } else {
+          readableErr = err?.message;
+        }
+        console.error(err?.message);
+        toast.error(readableErr ?? 'Failed to add line item');
         setAddingUnplanned(false);
       },
     );
@@ -307,7 +322,16 @@ export default function AccountabilityDetail() {
         toast.success('Line item removed.');
         loadAll(String(accountability.id));
       },
-      (err: any) => toast.error(err?.message ?? 'Failed to remove'),
+      (err: any, res: any) => {
+        let readableErr
+        if (res) {
+          readableErr = res?.statusText + ', ' + res?.data.message;
+        } else {
+          readableErr = err?.message;
+        }
+        console.error(err?.message);
+        toast.error(readableErr ?? 'Failed to remove');
+      } 
     );
   };
 
@@ -339,8 +363,16 @@ export default function AccountabilityDetail() {
         closeActionDialog();
         loadAll(String(accountability.id));
       },
-      (err: any) => {
-        toast.error(err?.message ?? 'Action failed');
+      (err: any, res: any) => {
+        setCreating(false);
+        let readableErr
+        if (res) {
+          readableErr = res?.statusText + ', ' + res?.data.message;
+        } else {
+          readableErr = err?.message;
+        }
+        console.error(err?.message);
+        toast.error(readableErr ?? 'Action failed');
         setActing(false);
       },
     );
@@ -376,6 +408,7 @@ export default function AccountabilityDetail() {
 
   const a = accountability;
   const isDraft = a.status === 'DRAFT';
+  const isRequisitionClosed = a.requisition?.status === 'CLOSED';
 
   return (
     <Container maxWidth="lg" sx={{ py: { xs: 2, sm: 3 }, px: { xs: 1.5, sm: 3 } }}>
@@ -441,6 +474,7 @@ export default function AccountabilityDetail() {
       </Paper>
 
       {/* Approval actions */}
+      {!isRequisitionClosed &&
       <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: 3 }} elevation={1}>
         <Typography variant="subtitle2" fontWeight={600} mb={1}>
           Actions
@@ -507,7 +541,7 @@ export default function AccountabilityDetail() {
               </Button>
             </>
           )}
-          {a.status === 'APPROVED' && (
+          {a.status === 'APPROVED' && !isRequisitionClosed && (
             <Tooltip title="Closing balance will carry forward as surplus on the next requisition">
               <Button
                 size="small"
@@ -522,6 +556,7 @@ export default function AccountabilityDetail() {
           )}
         </Stack>
       </Paper>
+      }
 
       {/* Line items table */}
       <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: 3 }} elevation={1}>
