@@ -12,6 +12,7 @@ import {
   Divider,
   FormControl,
   InputLabel,
+  Link,
   MenuItem,
   Select,
   Stack,
@@ -29,7 +30,7 @@ import {
   Download as DownloadIcon,
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
-import { get, post, postFile } from '../../../utils/ajax';
+import { downLoad, get, post, postFile } from '../../../utils/ajax';
 import { remoteRoutes } from '../../../data/constants';
 
 // ---------------------------------------------------------------------------
@@ -177,6 +178,7 @@ export default function BudgetUploadModal({ open, onClose, onCreated }: Props) {
   const [preview, setPreview] = useState<PreviewData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [parsing, setParsing] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -209,6 +211,22 @@ export default function BudgetUploadModal({ open, onClose, onCreated }: Props) {
   function handleClose() {
     resetState();
     onClose();
+  }
+
+  // Fetched through the shared client so the request carries the bearer token;
+  // a plain <a href> would navigate to the API unauthenticated.
+  function handleDownloadTemplate() {
+    setDownloading(true);
+    downLoad(remoteRoutes.budgetSheetTemplate, (data: Blob) => {
+      const url = URL.createObjectURL(data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'WHM-Budget-Template.xlsx';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+    }).finally(() => setDownloading(false));
   }
 
   function sendParseRequest(sheetName?: string) {
@@ -307,9 +325,16 @@ export default function BudgetUploadModal({ open, onClose, onCreated }: Props) {
         Upload Budget from Sheet
         <Typography variant="body2" color="text.secondary" mt={0.5}>
           Download the{' '}
-          <a href={remoteRoutes.budgetSheetTemplate} download style={{ color: 'inherit' }}>
+          <Link
+            component="button"
+            type="button"
+            color="inherit"
+            onClick={handleDownloadTemplate}
+            disabled={downloading}
+            sx={{ font: 'inherit', verticalAlign: 'baseline' }}
+          >
             WHM Budget Template
-          </a>
+          </Link>
           , fill it in, then upload it here.
         </Typography>
       </DialogTitle>
