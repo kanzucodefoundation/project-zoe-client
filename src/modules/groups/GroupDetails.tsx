@@ -411,7 +411,8 @@ const GroupDetails = () => {
         remoteRoutes.groupsMembership,
         {
           ...membership,
-          membershipType: nextRole,
+          // The update request takes `role`; responses return `membershipType`.
+          role: nextRole,
         },
       );
 
