@@ -217,11 +217,11 @@ export default function BudgetUploadModal({ open, onClose, onCreated }: Props) {
   // a plain <a href> would navigate to the API unauthenticated.
   function handleDownloadTemplate() {
     setDownloading(true);
-    downLoad(remoteRoutes.budgetSheetTemplate, (data: Blob) => {
+    downLoad(`${remoteRoutes.budgetSheetTemplate}?fiscalYear=${fiscalYear}`, (data: Blob) => {
       const url = URL.createObjectURL(data);
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'WHM-Budget-Template.xlsx';
+      link.download = `WHM-Budget-Template-${fiscalYear}.xlsx`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -333,7 +333,7 @@ export default function BudgetUploadModal({ open, onClose, onCreated }: Props) {
             disabled={downloading}
             sx={{ font: 'inherit', verticalAlign: 'baseline' }}
           >
-            WHM Budget Template
+            {fiscalYear} WHM Budget Template
           </Link>
           , fill it in, then upload it here.
         </Typography>
