@@ -59,6 +59,7 @@ interface LineItemForm {
   quantity: string;
   unitCost: string;
   budgetedAmount: string;
+  previousYearExpenditure: string;
   assumptions: string;
   expectedMonth: string;
   sortOrder: number;
@@ -78,6 +79,7 @@ const emptyLine = (idx: number): LineItemForm => ({
   quantity: '',
   unitCost: '',
   budgetedAmount: '',
+  previousYearExpenditure: '',
   assumptions: '',
   expectedMonth: '',
   sortOrder: idx,
@@ -167,6 +169,8 @@ export default function BudgetForm() {
                 quantity: li.quantity != null ? String(li.quantity) : '',
                 unitCost: li.unitCost != null ? String(li.unitCost) : '',
                 budgetedAmount: String(li.budgetedAmount),
+                previousYearExpenditure:
+                  li.previousYearExpenditure != null ? String(li.previousYearExpenditure) : '',
                 assumptions: li.assumptions ?? '',
                 expectedMonth: li.expectedMonth != null ? String(li.expectedMonth) : '',
                 sortOrder: li.sortOrder,
@@ -233,6 +237,9 @@ export default function BudgetForm() {
           quantity: li.quantity ? parseFloat(li.quantity) : undefined,
           unitCost: li.unitCost ? parseFloat(li.unitCost) : undefined,
           budgetedAmount: parseFloat(li.budgetedAmount),
+          previousYearExpenditure: li.previousYearExpenditure
+            ? parseFloat(li.previousYearExpenditure)
+            : undefined,
           assumptions: li.assumptions || undefined,
           expectedMonth: li.unitType === 'ONE_OFF' && li.expectedMonth
             ? parseInt(li.expectedMonth)
@@ -268,6 +275,10 @@ export default function BudgetForm() {
       post(remoteRoutes.budgets, payload, onSuccess, onError);
     }
   };
+
+  const previousYearLabel = fiscalYear
+    ? `${Number(fiscalYear) - 1} Expenditure`
+    : 'Previous Year Expenditure';
 
   if (loading) {
     return (
@@ -433,6 +444,15 @@ export default function BudgetForm() {
                       onChange={(e) => updateLine(idx, 'budgetedAmount', e.target.value)}
                       inputProps={{ min: 0 }}
                     />
+                    <TextField
+                      label={previousYearLabel}
+                      size="small"
+                      type="number"
+                      fullWidth
+                      value={li.previousYearExpenditure ?? ''}
+                      onChange={(e) => updateLine(idx, 'previousYearExpenditure', e.target.value)}
+                      inputProps={{ min: 0 }}
+                    />
                     {li.unitType === 'ONE_OFF' && (
                       <FormControl size="small" fullWidth>
                         <InputLabel>Month (One-off)</InputLabel>
@@ -480,6 +500,7 @@ export default function BudgetForm() {
                   <TableCell sx={{ minWidth: 90 }}>Qty</TableCell>
                   <TableCell sx={{ minWidth: 110 }}>Unit Cost</TableCell>
                   <TableCell sx={{ minWidth: 120 }}>Budgeted Amt</TableCell>
+                  <TableCell sx={{ minWidth: 130 }}>{previousYearLabel}</TableCell>
                   <TableCell sx={{ minWidth: 130 }}>Month (One-off)</TableCell>
                   <TableCell sx={{ minWidth: 180 }}>Assumptions</TableCell>
                   <TableCell />
@@ -549,6 +570,15 @@ export default function BudgetForm() {
                         required
                         value={li.budgetedAmount}
                         onChange={(e) => updateLine(idx, 'budgetedAmount', e.target.value)}
+                        inputProps={{ min: 0 }}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <TextField
+                        size="small"
+                        type="number"
+                        value={li.previousYearExpenditure ?? ''}
+                        onChange={(e) => updateLine(idx, 'previousYearExpenditure', e.target.value)}
                         inputProps={{ min: 0 }}
                       />
                     </TableCell>
