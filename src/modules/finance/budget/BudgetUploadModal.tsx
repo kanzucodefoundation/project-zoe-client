@@ -51,6 +51,7 @@ interface ParsedLineItem {
   quantity: number | null;
   unitCost: number | null;
   budgetedAmount: number;
+  previousYearExpenditure: number | null;
   assumptions: string | null;
 }
 
@@ -91,7 +92,7 @@ function sectionLabel(item: ParsedLineItem): 'Income' | 'Capital Expenditure' | 
 // Preview table
 // ---------------------------------------------------------------------------
 
-function PreviewTable({ lineItems }: { lineItems: ParsedLineItem[] }) {
+function PreviewTable({ lineItems, fiscalYear }: { lineItems: ParsedLineItem[]; fiscalYear: number }) {
   const sections: Array<'Income' | 'Expenditure' | 'Capital Expenditure'> = [
     'Income',
     'Expenditure',
@@ -109,6 +110,7 @@ function PreviewTable({ lineItems }: { lineItems: ParsedLineItem[] }) {
             <TableCell align="right">Qty</TableCell>
             <TableCell align="right">Unit Cost</TableCell>
             <TableCell align="right">Amount</TableCell>
+            <TableCell align="right">{fiscalYear - 1} Expenditure</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -120,7 +122,7 @@ function PreviewTable({ lineItems }: { lineItems: ParsedLineItem[] }) {
               <>
                 <TableRow key={section}>
                   <TableCell
-                    colSpan={6}
+                    colSpan={7}
                     sx={{ fontWeight: 700, bgcolor: 'grey.100', py: 0.5 }}
                   >
                     {section}
@@ -142,6 +144,9 @@ function PreviewTable({ lineItems }: { lineItems: ParsedLineItem[] }) {
                       {item.unitCost != null ? fmt(item.unitCost) : '—'}
                     </TableCell>
                     <TableCell align="right">{fmt(item.budgetedAmount)}</TableCell>
+                    <TableCell align="right">
+                      {item.previousYearExpenditure != null ? fmt(item.previousYearExpenditure) : '—'}
+                    </TableCell>
                   </TableRow>
                 ))}
                 <TableRow>
@@ -151,6 +156,7 @@ function PreviewTable({ lineItems }: { lineItems: ParsedLineItem[] }) {
                   <TableCell align="right" sx={{ fontWeight: 600 }}>
                     {fmt(subtotal)}
                   </TableCell>
+                  <TableCell />
                 </TableRow>
               </>
             );
@@ -298,6 +304,7 @@ export default function BudgetUploadModal({ open, onClose, onCreated }: Props) {
           quantity: item.quantity ?? undefined,
           unitCost: item.unitCost ?? undefined,
           budgetedAmount: item.budgetedAmount,
+          previousYearExpenditure: item.previousYearExpenditure ?? undefined,
           assumptions: item.assumptions ?? undefined,
           sortOrder: idx,
         })),
@@ -472,7 +479,7 @@ export default function BudgetUploadModal({ open, onClose, onCreated }: Props) {
                 that the file matches the WHM budget template format.
               </Alert>
             ) : (
-              <PreviewTable lineItems={preview.lineItems} />
+              <PreviewTable lineItems={preview.lineItems} fiscalYear={Number(fiscalYear)} />
             )}
 
             <Button
