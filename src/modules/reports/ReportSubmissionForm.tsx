@@ -61,6 +61,7 @@ interface IReportField {
     | 'checkbox';
   required?: boolean;
   hidden?: boolean;
+  sumOf?: string[] | null;
   options?: string[] | DynamicGroupOption[];
 }
 
@@ -666,7 +667,8 @@ const ReportSubmissionForm = () => {
         errors[field.name] = `${field.label || field.name} must be 0 or greater`;
         return;
       }
-      if (!field.required) return;
+      // Calculated by the server, so there is nothing for the user to enter
+      if (!field.required || field.sumOf?.length) return;
       const isEmpty =        field.type === 'checkbox' ||
         (field.type === 'select' && isDynamicMemberField(field))
           ? !Array.isArray(value) || value.length === 0
@@ -731,7 +733,7 @@ const ReportSubmissionForm = () => {
   };
 
   const renderField = (field: IReportField) => {
-    if (field.hidden) return null;
+    if (field.hidden || field.sumOf?.length) return null;
 
     const value = formData[field.name] ?? '';
     const hasError = !!validationErrors[field.name];

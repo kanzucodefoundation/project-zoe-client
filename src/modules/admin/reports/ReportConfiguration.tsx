@@ -52,7 +52,7 @@ const emptyReportTemplate = {
   description: '',
   submissionFrequency: 'weekly',
   viewType: 'table',
-  status: 'ACTIVE',
+  status: 'active',
   active: true,
   targetGroupCategory: null,
   groupFieldName: null,
@@ -61,6 +61,10 @@ const emptyReportTemplate = {
   footer: [],
   fields: [],
 };
+
+// The API stores statuses in lowercase
+const isActiveReport = (report: IReport): boolean =>
+  report.status?.toLowerCase() === 'active' && report.active === true;
 
 const ReportConfiguration = () => {
   const [activeReports, setActiveReports] = useState<IReport[]>([]);
@@ -78,11 +82,11 @@ const ReportConfiguration = () => {
   const fetchReports = () => {
     setIsLoading(true);
     get(
-      remoteRoutes.reports,
+      `${remoteRoutes.reports}?includeInactive=true`,
       (response: any) => {
         const reports: IReport[] = Array.isArray(response) ? response : response?.reports || [];
-        const active = reports.filter((r) => r.status === 'ACTIVE' && r.active === true);
-        const inactive = reports.filter((r) => r.status !== 'ACTIVE' || r.active !== true);
+        const active = reports.filter(isActiveReport);
+        const inactive = reports.filter((r) => !isActiveReport(r));
         setActiveReports(active);
         setInactiveReports(inactive);
         setIsLoading(false);
@@ -122,7 +126,7 @@ const ReportConfiguration = () => {
     handleMenuClose();
 
     get(
-      `${remoteRoutes.reports}/${actionMenuReport.id}`,
+      `${remoteRoutes.reports}/${actionMenuReport.id}?includeInactive=true`,
       (response: any) => {
         setSelectedReport(response);
         setJsonValue(JSON.stringify(response, null, 2));
@@ -141,9 +145,9 @@ const ReportConfiguration = () => {
     const report = actionMenuReport;
     handleMenuClose();
 
-    const isCurrentlyActive = report.status === 'ACTIVE' && report.active === true;
+    const isCurrentlyActive = isActiveReport(report);
     const newData = {
-      status: isCurrentlyActive ? 'INACTIVE' : 'ACTIVE',
+      status: isCurrentlyActive ? 'inactive' : 'active',
       active: !isCurrentlyActive,
     };
 
@@ -412,7 +416,7 @@ const ReportConfiguration = () => {
       >
         <MenuItem onClick={handleEditReport}>Edit Report</MenuItem>
         <MenuItem onClick={handleToggleStatus}>
-          {actionMenuReport?.status === 'ACTIVE' && actionMenuReport?.active ? 'Deactivate' : 'Activate'}
+          {actionMenuReport && isActiveReport(actionMenuReport) ? 'Deactivate' : 'Activate'}
         </MenuItem>
         <MenuItem onClick={handleDeleteReport} sx={{ color: 'error.main' }}>
           Delete
@@ -448,6 +452,7 @@ const ReportConfiguration = () => {
               },
             }}
             error={!!jsonError}
+            helperText='To calculate a number field from others, list them in "sumOf", e.g. "sumOf": ["1Sv", "2Sv"]. Set it to null to stop.'
           />
           {jsonError && (
             <Alert severity="error" sx={{ mt: 2 }}>
