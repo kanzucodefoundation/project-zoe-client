@@ -12,6 +12,7 @@ import {
   Divider,
   FormControl,
   InputLabel,
+  Link,
   MenuItem,
   Select,
   Stack,
@@ -29,7 +30,7 @@ import {
   Download as DownloadIcon,
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
-import { get, post, postFile } from '../../../utils/ajax';
+import { downLoad, get, post, postFile } from '../../../utils/ajax';
 import { remoteRoutes } from '../../../data/constants';
 
 // ---------------------------------------------------------------------------
@@ -50,6 +51,7 @@ interface ParsedLineItem {
   quantity: number | null;
   unitCost: number | null;
   budgetedAmount: number;
+  previousYearExpenditure: number | null;
   assumptions: string | null;
 }
 
@@ -90,7 +92,7 @@ function sectionLabel(item: ParsedLineItem): 'Income' | 'Capital Expenditure' | 
 // Preview table
 // ---------------------------------------------------------------------------
 
-function PreviewTable({ lineItems }: { lineItems: ParsedLineItem[] }) {
+function PreviewTable({ lineItems, fiscalYear }: { lineItems: ParsedLineItem[]; fiscalYear: number }) {
   const sections: Array<'Income' | 'Expenditure' | 'Capital Expenditure'> = [
     'Income',
     'Expenditure',
@@ -108,6 +110,7 @@ function PreviewTable({ lineItems }: { lineItems: ParsedLineItem[] }) {
             <TableCell align="right">Qty</TableCell>
             <TableCell align="right">Unit Cost</TableCell>
             <TableCell align="right">Amount</TableCell>
+            <TableCell align="right">{fiscalYear - 1} Expenditure</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -119,7 +122,7 @@ function PreviewTable({ lineItems }: { lineItems: ParsedLineItem[] }) {
               <>
                 <TableRow key={section}>
                   <TableCell
-                    colSpan={6}
+                    colSpan={7}
                     sx={{ fontWeight: 700, bgcolor: 'grey.100', py: 0.5 }}
                   >
                     {section}
@@ -141,6 +144,9 @@ function PreviewTable({ lineItems }: { lineItems: ParsedLineItem[] }) {
                       {item.unitCost != null ? fmt(item.unitCost) : '—'}
                     </TableCell>
                     <TableCell align="right">{fmt(item.budgetedAmount)}</TableCell>
+                    <TableCell align="right">
+                      {item.previousYearExpenditure != null ? fmt(item.previousYearExpenditure) : '—'}
+                    </TableCell>
                   </TableRow>
                 ))}
                 <TableRow>
@@ -150,6 +156,7 @@ function PreviewTable({ lineItems }: { lineItems: ParsedLineItem[] }) {
                   <TableCell align="right" sx={{ fontWeight: 600 }}>
                     {fmt(subtotal)}
                   </TableCell>
+                  <TableCell />
                 </TableRow>
               </>
             );
@@ -177,6 +184,7 @@ export default function BudgetUploadModal({ open, onClose, onCreated }: Props) {
   const [preview, setPreview] = useState<PreviewData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [parsing, setParsing] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -209,6 +217,22 @@ export default function BudgetUploadModal({ open, onClose, onCreated }: Props) {
   function handleClose() {
     resetState();
     onClose();
+  }
+
+  // Fetched through the shared client so the request carries the bearer token;
+  // a plain <a href> would navigate to the API unauthenticated.
+  function handleDownloadTemplate() {
+    setDownloading(true);
+    downLoad(`${remoteRoutes.budgetSheetTemplate}?fiscalYear=${fiscalYear}`, (data: Blob) => {
+      const url = URL.createObjectURL(data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `WHM-Budget-Template-${fiscalYear}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+    }).finally(() => setDownloading(false));
   }
 
   function sendParseRequest(sheetName?: string) {
@@ -280,6 +304,7 @@ export default function BudgetUploadModal({ open, onClose, onCreated }: Props) {
           quantity: item.quantity ?? undefined,
           unitCost: item.unitCost ?? undefined,
           budgetedAmount: item.budgetedAmount,
+          previousYearExpenditure: item.previousYearExpenditure ?? undefined,
           assumptions: item.assumptions ?? undefined,
           sortOrder: idx,
         })),
@@ -307,9 +332,16 @@ export default function BudgetUploadModal({ open, onClose, onCreated }: Props) {
         Upload Budget from Sheet
         <Typography variant="body2" color="text.secondary" mt={0.5}>
           Download the{' '}
-          <a href={remoteRoutes.budgetSheetTemplate} download style={{ color: 'inherit' }}>
-            WHM Budget Template
-          </a>
+          <Link
+            component="button"
+            type="button"
+            color="inherit"
+            onClick={handleDownloadTemplate}
+            disabled={downloading}
+            sx={{ font: 'inherit', verticalAlign: 'baseline' }}
+          >
+            {fiscalYear} WHM Budget Template
+          </Link>
           , fill it in, then upload it here.
         </Typography>
       </DialogTitle>
@@ -447,7 +479,7 @@ export default function BudgetUploadModal({ open, onClose, onCreated }: Props) {
                 that the file matches the WHM budget template format.
               </Alert>
             ) : (
-              <PreviewTable lineItems={preview.lineItems} />
+              <PreviewTable lineItems={preview.lineItems} fiscalYear={Number(fiscalYear)} />
             )}
 
             <Button

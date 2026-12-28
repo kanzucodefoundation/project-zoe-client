@@ -76,6 +76,7 @@ interface LineItem {
   quantity?: number;
   unitCost?: number;
   budgetedAmount: number;
+  previousYearExpenditure?: number | null;
   assumptions?: string;
   expectedMonth?: number;
   sortOrder: number;
@@ -120,7 +121,7 @@ const fmt = (n: number, currency: string) =>
 
 type ActionType = 'submit' | 'review' | 'approve' | 'reject' | 'return' | 'close';
 
-function LineItemTable({ items, currency }: { items: LineItem[]; currency: string }) {
+function LineItemTable({ items, currency, fiscalYear }: { items: LineItem[]; currency: string; fiscalYear: number }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   if (isMobile) {
@@ -155,6 +156,11 @@ function LineItemTable({ items, currency }: { items: LineItem[]; currency: strin
                 .filter(Boolean)
                 .join(' · ')}
             </Typography>
+            {li.previousYearExpenditure != null && (
+              <Typography variant="body2" color="text.secondary" mt={0.5}>
+                {fiscalYear - 1} Expenditure: {fmt(li.previousYearExpenditure, currency)}
+              </Typography>
+            )}
             {li.assumptions && (
               <Typography variant="caption" color="text.secondary" display="block" mt={0.5} sx={{ wordBreak: 'break-word' }}>
                 {li.assumptions}
@@ -176,6 +182,7 @@ function LineItemTable({ items, currency }: { items: LineItem[]; currency: strin
             <TableCell align="right">Qty</TableCell>
             <TableCell align="right">Unit Cost</TableCell>
             <TableCell align="right">Budgeted Amount</TableCell>
+            <TableCell align="right">{fiscalYear - 1} Expenditure</TableCell>
             <TableCell>Month</TableCell>
             <TableCell>Assumptions</TableCell>
           </TableRow>
@@ -198,6 +205,9 @@ function LineItemTable({ items, currency }: { items: LineItem[]; currency: strin
                 {li.unitCost != null ? fmt(li.unitCost, currency) : '—'}
               </TableCell>
               <TableCell align="right">{fmt(li.budgetedAmount, currency)}</TableCell>
+              <TableCell align="right">
+                {li.previousYearExpenditure != null ? fmt(li.previousYearExpenditure, currency) : '—'}
+              </TableCell>
               <TableCell>
                 {li.expectedMonth ? MONTH_NAMES[li.expectedMonth] : '—'}
               </TableCell>
@@ -432,7 +442,7 @@ export default function BudgetDetail() {
           <Typography variant="body2" color="text.secondary">No income line items.</Typography>
         ) : (
           <>
-            <LineItemTable items={income.lineItems} currency={currency} />
+            <LineItemTable items={income.lineItems} currency={currency} fiscalYear={budget.fiscalYear} />
             <Box display="flex" justifyContent="flex-end" mt={1} px={1}>
               <Typography variant="body2" fontWeight={700}>
                 Total Income: {fmt(income.subtotal, currency)}
@@ -452,7 +462,7 @@ export default function BudgetDetail() {
             <Typography variant="subtitle2" color="text.secondary" mb={1}>
               Operational Expenses
             </Typography>
-            <LineItemTable items={expenditure.operational.lineItems} currency={currency} />
+            <LineItemTable items={expenditure.operational.lineItems} currency={currency} fiscalYear={budget.fiscalYear} />
             <Box display="flex" justifyContent="flex-end" mt={1} px={1}>
               <Typography variant="body2" fontWeight={600}>
                 Subtotal: {fmt(expenditure.operational.subtotal, currency)}
@@ -467,7 +477,7 @@ export default function BudgetDetail() {
             <Typography variant="subtitle2" color="text.secondary" mb={1}>
               Capital Expenditure
             </Typography>
-            <LineItemTable items={expenditure.capitalExpenditure.lineItems} currency={currency} />
+            <LineItemTable items={expenditure.capitalExpenditure.lineItems} currency={currency} fiscalYear={budget.fiscalYear} />
             <Box display="flex" justifyContent="flex-end" mt={1} px={1}>
               <Typography variant="body2" fontWeight={600}>
                 Subtotal: {fmt(expenditure.capitalExpenditure.subtotal, currency)}
