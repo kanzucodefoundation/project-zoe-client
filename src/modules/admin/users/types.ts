@@ -52,3 +52,18 @@ export interface RoleFormData {
   permissions: string[];
   isActive: boolean;
 }
+
+export interface LocationRole {
+  id: number;
+  name: string;
+  description: string | null;
+  permissions: string[];
+}
+
+export interface RoleAssignment {
+  id: number;
+  userId: number;
+  roleId: number;
+  groupId: number;
+  role: LocationRole;
+}

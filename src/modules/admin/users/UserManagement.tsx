@@ -30,6 +30,7 @@ import {
   Card,
   CardContent,
   Stack,
+  Tooltip,
   Divider,
   useMediaQuery,
   useTheme,
@@ -38,6 +39,7 @@ import {
   Add as AddIcon,
   Edit as EditIcon,
   Delete as DeleteIcon,
+  LocationOn as LocationOnIcon,
   Search as SearchIcon,
 } from '@mui/icons-material';
 import { toast } from 'react-toastify';
@@ -65,8 +67,17 @@ import type {
   EditUserData,
   RoleFormData,
 } from './types';
+import LocationRoles from './LocationRoles';
+import LocationAccessDialog from './LocationAccessDialog';
 
 const USER_FETCH_LIMIT = 100;
+
+const FINANCE_PAGE_PERMISSIONS: string[] = [
+  appPermissions.roleFinanceView,
+  appPermissions.roleFinanceEdit,
+  appPermissions.roleBudgetView,
+  appPermissions.roleBudgetEdit,
+];
 
 const INITIAL_CREATE_FORM: CreateUserData = {
   contact: null,
@@ -95,7 +106,9 @@ const UserManagement = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
-  const [activeTab, setActiveTab] = useState<'users' | 'roles'>('users');
+  const [activeTab, setActiveTab] = useState<
+    'users' | 'roles' | 'locationRoles'
+  >('users');
 
   const [users, setUsers] = useState<User[]>([]);
   const [usersLoading, setUsersLoading] = useState(true);
@@ -130,9 +143,10 @@ const UserManagement = () => {
   const [confirmDeleteUserOpen, setConfirmDeleteUserOpen] = useState(false);
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
+  const [accessUser, setAccessUser] = useState<User | null>(null);
 
   useEffect(() => {
-    if (activeTab === 'roles' && !canManageRoles) {
+    if (activeTab !== 'users' && !canManageRoles) {
       setActiveTab('users');
     }
   }, [activeTab, canManageRoles]);
@@ -588,6 +602,29 @@ const UserManagement = () => {
   const formatDate = (dateString: string) =>
     new Date(dateString).toLocaleString();
 
+  const canOpenFinance = (currentUser: User) =>
+    roles.some(
+      (role) =>
+        role.isActive &&
+        currentUser.roles.includes(role.role) &&
+        role.permissions.some((permission) =>
+          FINANCE_PAGE_PERMISSIONS.includes(permission),
+        ),
+    );
+
+  const renderAccessButton = (currentUser: User) =>
+    canManageRoles && (
+      <Tooltip title="Location access">
+        <IconButton
+          onClick={() => setAccessUser(currentUser)}
+          size="small"
+          aria-label={`Location access for ${currentUser.username}`}
+        >
+          <LocationOnIcon fontSize={isMobile ? 'small' : 'medium'} />
+        </IconButton>
+      </Tooltip>
+    );
+
   const isRoleFormValid =
     roleFormData.role.trim().length > 0 &&
     roleFormData.description.trim().length > 0 &&
@@ -729,6 +766,7 @@ const UserManagement = () => {
                     gap={0.5}
                     mt={1}
                   >
+                    {renderAccessButton(currentUser)}
                     <IconButton
                       onClick={() => handleEditUser(currentUser)}
                       size="small"
@@ -811,6 +849,7 @@ const UserManagement = () => {
                         : 'Never'}
                     </TableCell>
                     <TableCell>
+                      {renderAccessButton(currentUser)}
                       <IconButton
                         onClick={() => handleEditUser(currentUser)}
                         size="small"
@@ -1030,17 +1069,30 @@ const UserManagement = () => {
         </Typography>
         <Tabs
           value={activeTab}
-          onChange={(_, value: 'users' | 'roles') => setActiveTab(value)}
+          onChange={(_, value: typeof activeTab) => setActiveTab(value)}
           sx={{ borderBottom: 1, borderColor: 'divider', px: { xs: 1, sm: 0 } }}
         >
           <Tab label="Users" value="users" />
           {canManageRoles && <Tab label="Manage Roles" value="roles" />}
+          {canManageRoles && (
+            <Tab label="Location Roles" value="locationRoles" />
+          )}
         </Tabs>
       </Box>
 
       <Box sx={{ px: { xs: 1, sm: 0 } }}>
-        {activeTab === 'users' ? renderUsersTab() : renderRolesTab()}
+        {activeTab === 'users' && renderUsersTab()}
+        {activeTab === 'roles' && renderRolesTab()}
+        {activeTab === 'locationRoles' && <LocationRoles />}
       </Box>
+
+      {accessUser && (
+        <LocationAccessDialog
+          user={accessUser}
+          canOpenFinance={canOpenFinance(accessUser)}
+          onClose={() => setAccessUser(null)}
+        />
+      )}
 
       <Dialog
         open={createDialog}

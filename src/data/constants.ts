@@ -181,6 +181,8 @@ export const remoteRoutes = {
   usersByLocation: `${apiBaseUrl}/api/users/by-location`,
   contactLocationGroup: `${apiBaseUrl}/api/groups/contact-location`,
   roles: `${apiBaseUrl}/api/user-roles`,
+  locationRoles: `${apiBaseUrl}/api/roles`,
+  roleAssignments: `${apiBaseUrl}/api/role-assignments`,
   contactsPhone: `${apiBaseUrl}/api/crm/phones`,
   contactsAddress: `${apiBaseUrl}/api/crm/addresses`,
   contactsIdentification: `${apiBaseUrl}/api/crm/identifications`,
