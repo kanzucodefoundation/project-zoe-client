@@ -30,7 +30,7 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import dayjs from 'dayjs';
-import { format, parseISO } from 'date-fns';
+import { format, isSunday, parseISO } from 'date-fns';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { toast } from 'react-toastify';
@@ -38,6 +38,14 @@ import { get, post, put } from '../../utils/ajax';
 import { remoteRoutes, localRoutes } from '../../data/constants';
 import type { $TsFixMe } from '../../utils/types.ts';
 import type { RootState } from '../../data/store';
+
+// Identifies the Sunday Service Report, whatever name it has been given
+const SUNDAY_SERVICE_FUNCTION = 'whmSundayService';
+
+// Services are held on Sundays and on Christmas Day. The server enforces the
+// same rule in ReportsService.assertValidServiceDate.
+const isServiceDate = (date: Date): boolean =>
+  isSunday(date) || (date.getMonth() === 11 && date.getDate() === 25);
 
 const WEEKDAY_LABELS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -178,6 +186,7 @@ const ReportSubmissionForm = () => {
   const isEditMode = Boolean(submissionId);
   const [submissionLoading, setSubmissionLoading] = useState(isEditMode);
   const [reportName, setReportName] = useState('');
+  const [serviceDatesOnly, setServiceDatesOnly] = useState(false);
   const [reportFields, setReportFields] = useState<IReportField[]>([]);
   const [formData, setFormData] = useState<Record<string, $TsFixMe>>({});
   const [validationErrors, setValidationErrors] = useState<
@@ -239,6 +248,9 @@ const ReportSubmissionForm = () => {
         if (Array.isArray(response.fields)) {
           setReportFields(response.fields);
           setReportName(response.name || 'Submit Report');
+          setServiceDatesOnly(
+            response.functionName === SUNDAY_SERVICE_FUNCTION,
+          );
 
           const categoryId = response.targetGroupCategory?.id ?? null;
 
@@ -1081,6 +1093,11 @@ const ReportSubmissionForm = () => {
               label={field.label}
               value={value ? parseISO(value) : null}
               maxDate={new Date()}
+              shouldDisableDate={
+                serviceDatesOnly
+                  ? (date) => !isServiceDate(date as Date)
+                  : undefined
+              }
               open={openPickers[field.name] ?? false}
               onOpen={() => handleDateFieldOpen(field.name)}
               onClose={() => handleDateFieldClose(field.name)}
@@ -1093,7 +1110,11 @@ const ReportSubmissionForm = () => {
                   fullWidth: true,
                   required: field.required,
                   error: hasError,
-                  helperText: validationErrors[field.name],
+                  helperText:
+                    validationErrors[field.name] ||
+                    (serviceDatesOnly
+                      ? 'Only Sundays and 25 December can be selected'
+                      : undefined),
                   onClick: () => handleDateFieldOpen(field.name),
                   sx: {
                     cursor: 'pointer',
