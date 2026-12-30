@@ -143,13 +143,21 @@ const firstString = (value: unknown): string => {
   return '';
 };
 
+// The API sends 401 for a missing or expired login and 403 when a logged-in
+// user lacks a permission, so only 401 may end the session. The 403 text lives
+// here because the API's error filter leaves the message out of 403 responses.
+const PERMISSION_DENIED_MESSAGE = "You don't have permission to do this.";
+
 export const handleError = (err: AxiosError, _res?: AxiosResponse) => {
   const defaultMessage = 'Invalid request, please contact admin';
   const errorData = getErrorData(err);
 
-  if (err.response?.status === 401 || err.response?.status === 403) {
+  if (err.response?.status === 401) {
     toast.error('Your session has expired. Please log in again.');
     clearSession();
+  } else if (err.response?.status === 403) {
+    const msg = extractErrorMessageFromData(errorData);
+    toast.error(msg || PERMISSION_DENIED_MESSAGE);
   } else if (err.response?.status === 400) {
     const msg = extractErrorMessageFromData(errorData);
     toast.error(msg || defaultMessage);
@@ -365,7 +373,7 @@ export const isSessionExpired = (err: unknown): boolean =>
   err instanceof Error && (err as ApiError).sessionExpired === true;
 
 const asFriendlyError = (err: AxiosError): ApiError => {
-  if (err.response?.status === 401 || err.response?.status === 403) {
+  if (err.response?.status === 401) {
     clearSession();
     const expired: ApiError = new Error(
       'Your session has expired. Please log in again.',
@@ -376,6 +384,7 @@ const asFriendlyError = (err: AxiosError): ApiError => {
   }
   const message =
     extractErrorMessageFromData(getErrorData(err)) ||
+    (err.response?.status === 403 && PERMISSION_DENIED_MESSAGE) ||
     (err.message?.toLowerCase().includes('network')
       ? "Can't reach server, Check connectivity"
       : err.message) ||
