@@ -1,13 +1,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { AxiosError } from 'axios';
 import type { AxiosResponse } from 'axios';
-import {
+import api, {
   extractBadRequestErrorMessage,
   extractErrorMessageFromData,
   handleError,
   handleResponse,
   isTokenExpired,
   getToken,
+  getAsync,
+  isSessionExpired,
 } from './ajax';
 import { AUTH_TOKEN_KEY, AUTH_USER_KEY } from '../data/constants';
 
@@ -106,6 +108,43 @@ describe('extractErrorMessageFromData', () => {
   });
 });
 
+// ─── getAsync ────────────────────────────────────────────────────────────────
+
+describe('getAsync', () => {
+  const rejectWith = (status: number) =>
+    vi.spyOn(api, 'get').mockRejectedValueOnce(makeAxiosError(status));
+
+  beforeEach(() => {
+    storeDispatch.mockClear();
+    localStorage.setItem(AUTH_TOKEN_KEY, 'tok');
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it('keeps the session on 403', async () => {
+    rejectWith(403);
+
+    const err = await getAsync('/x').catch((e: unknown) => e);
+
+    expect((err as Error).message).toBe("You don't have permission to do this.");
+    expect(isSessionExpired(err)).toBe(false);
+    expect(localStorage.getItem(AUTH_TOKEN_KEY)).toBe('tok');
+    expect(storeDispatch).not.toHaveBeenCalled();
+  });
+
+  it('ends the session on 401', async () => {
+    rejectWith(401);
+
+    const err = await getAsync('/x').catch((e: unknown) => e);
+
+    expect(isSessionExpired(err)).toBe(true);
+    expect(localStorage.getItem(AUTH_TOKEN_KEY)).toBeNull();
+  });
+});
+
 // ─── handleError ─────────────────────────────────────────────────────────────
 
 describe('handleError', () => {
@@ -127,11 +166,24 @@ describe('handleError', () => {
     expect(storeDispatch).toHaveBeenCalledTimes(1);
   });
 
-  it('shows session-expired toast and clears session on 403', () => {
-    handleError(makeAxiosError(403));
+  it('shows a permission message and keeps the session on 403', () => {
+    localStorage.setItem(AUTH_TOKEN_KEY, 'tok');
+    localStorage.setItem(AUTH_USER_KEY, '{}');
 
-    expect(toastError).toHaveBeenCalledWith('Your session has expired. Please log in again.');
-    expect(storeDispatch).toHaveBeenCalledTimes(1);
+    // Shape sent by the API's error filter, which omits the message.
+    handleError(makeAxiosError(403, { statusCode: 403, path: '/api/groups/1' }));
+
+    expect(toastError).toHaveBeenCalledWith("You don't have permission to do this.");
+    expect(localStorage.getItem(AUTH_TOKEN_KEY)).toBe('tok');
+    expect(localStorage.getItem(AUTH_USER_KEY)).toBe('{}');
+    expect(storeDispatch).not.toHaveBeenCalled();
+  });
+
+  it('shows the server message on 403 when there is one', () => {
+    handleError(makeAxiosError(403, { message: 'Not your group' }));
+
+    expect(toastError).toHaveBeenCalledWith('Not your group');
+    expect(storeDispatch).not.toHaveBeenCalled();
   });
 
   it('shows extracted message on 400', () => {
